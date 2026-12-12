@@ -1,4 +1,4 @@
-import { JokeButton } from "@/components/joke-button";
+import { RiddleButton } from "@/components/riddle-button";
 import { Rangoli } from "@/components/rangoli";
 
 type ChangelogEntry = {
@@ -18,7 +18,7 @@ const changelog: ChangelogEntry[] = [
       "Model ID set in one place: lib/model.ts",
       "Shared project rules for AI coding assistants",
       "Night-sky landing page with rangoli-inspired art",
-      "\"Tell me a joke\" button to check the Gemini connection",
+      "\"Ask me a riddle\" button to check the Gemini connection",
     ],
   },
 ];
@@ -47,7 +47,7 @@ export default function Home() {
           Coming soon: your trip planner
         </p>
 
-        <JokeButton />
+        <RiddleButton />
 
         <section aria-labelledby="changelog" className="mt-16 text-left">
           <h2
