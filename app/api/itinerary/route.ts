@@ -10,10 +10,13 @@ import { tripBudget } from "@/lib/trip-budget";
 import { forecastForDays } from "@/lib/weather";
 import { budgetAgent } from "@/lib/agents/budget";
 import { composeItinerary } from "@/lib/agents/composer";
+import { criticAgent } from "@/lib/agents/critic";
 import { cultureAgent } from "@/lib/agents/culture";
 import { logisticsAgent } from "@/lib/agents/logistics";
 import { seasonAgent } from "@/lib/agents/season";
 import { NOT_IN_INDIA_MESSAGE, PlaceCheck, TripRequest } from "@/lib/itinerary";
+import { MAX_TOKENS, MODEL_RETRIES, PLAN_TIME } from "@/lib/limits";
+import { rateLimit } from "@/lib/rate-limit";
 import { GEMINI_MODEL } from "@/lib/model";
 
 /** Up to 60 seconds on Vercel: four specialists, then the composer. */
@@ -32,6 +35,7 @@ export const maxDuration = 60;
  * { error: "notInIndia", message, suggestions } and no itinerary.
  */
 export async function POST(request: Request) {
+  const started = Date.now();
   const body = await request.json().catch(() => null);
   const parsed = TripRequest.safeParse(body);
   if (!parsed.success) {
@@ -41,6 +45,10 @@ export async function POST(request: Request) {
     );
   }
   const trip = parsed.data;
+
+  // Only real plans count: a form mistake (400 above) doesn't use up a try.
+  const limited = rateLimit("itinerary", request);
+  if (limited) return limited;
 
   if (!hasGeminiKey()) {
     return Response.json({ error: MISSING_KEY_MESSAGE }, { status: 503 });
@@ -65,7 +73,22 @@ export async function POST(request: Request) {
       orNull(budgetAgent(trip)),
       orNull(cultureAgent(trip)),
     ]);
-    const output = await composeItinerary(trip, { season, logistics, budget, culture });
+    const reports = { season, logistics, budget, culture };
+    let output = await composeItinerary(trip, reports);
+
+    // The critic checks the plan once; on fail, the composer gets one more
+    // try with the fixes, then we stop. Both are skipped if time is short,
+    // and if either fails the first plan is shown as it is.
+    const elapsed = () => Date.now() - started;
+    if (elapsed() < PLAN_TIME.criticBy) {
+      const review = await criticAgent(trip, output, reports, AbortSignal.timeout(PLAN_TIME.recomposeBy - elapsed()));
+      if (review && !review.pass && elapsed() < PLAN_TIME.recomposeBy) {
+        output = await composeItinerary(trip, reports, {
+          fixes: review.fixes,
+          abortSignal: AbortSignal.timeout(PLAN_TIME.finishBy - elapsed()),
+        }).catch(() => output);
+      }
+    }
 
     // Photos and forecasts are nice extras, fetched side by side: if either
     // lookup fails, the plan still shows.
@@ -93,6 +116,8 @@ async function checkPlace(region: string): Promise<PlaceCheck | null> {
     const { output } = await generateText({
       model: google(GEMINI_MODEL),
       output: Output.object({ schema: PlaceCheck }),
+      maxOutputTokens: MAX_TOKENS.placeCheck,
+      maxRetries: MODEL_RETRIES,
       prompt: [
         "A traveller wants to plan a trip to the place below.",
         "Is it in India (a city, town, region, state or landmark in India)?",

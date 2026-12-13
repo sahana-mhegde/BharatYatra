@@ -21,6 +21,8 @@ const changelog: ChangelogEntry[] = [
       "Trips more than 15 days away show the typical weather for the month on each day card (e.g. Typical for March: hot)",
       "Pick a currency in the chat and ask about costs: amounts are converted with the day's reference rate and shown as estimates",
       "A Trip budget card adds up hotels, journeys (car, train or flight) and daily spending, per person and against your budget; ask the chat how much by train or by flight",
+      "A critic checks every plan against our quality checklist and asks for one round of fixes when needed",
+      "Fair-use limits: per-visitor request limits, capped answer lengths and time limits on every AI route",
     ],
   },
   {

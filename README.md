@@ -146,7 +146,8 @@ ai-app-starter/
 │   │   ├── budget.ts         # Spending level and hotels that fit it (checked in code)
 │   │   ├── culture.ts        # Landmarks, food, customs and accessibility
 │   │   ├── trip-brief.ts     # The Travel form request as prompt lines, shared by all agents
-│   │   └── composer.ts       # Combines the four reports into one Itinerary
+│   │   ├── composer.ts       # Combines the four reports into one Itinerary
+│   │   └── critic.ts         # Checks the plan (code + one model review); one fix round if it fails
 │   ├── seasons.ts            # Reads data/india-seasons.json for a place and dates
 │   ├── itinerary.ts          # Zod schemas: TripRequest, Itinerary, DayImage
 │   ├── day-images.ts         # Free photos for day cards from Wikimedia Commons
@@ -157,6 +158,8 @@ ai-app-starter/
 │   ├── trip-budget.ts        # The Trip budget: hotels + journeys + daily spending, added up in code
 │   ├── travel-times.ts       # Road routes from OSRM, train/flight from data/
 │   ├── model.ts              # GEMINI_MODEL: the one place the model ID lives
+│   ├── limits.ts             # Every AI limit: answer lengths, retries, chat steps, time guard, rate limits
+│   ├── rate-limit.ts         # Per-visitor request limits for the AI routes (in memory)
 │   └── gemini-errors.ts      # Friendly messages for key and model problems
 ├── data/                     # Reference data: travel times, seasons and fares (all drafts)
 ├── docs/
@@ -207,9 +210,11 @@ sequenceDiagram
 | "... is not set" | No key found. Check `.env.local` (then restart `npm run dev`) or Vercel's env variables (then redeploy) |
 | "Gemini rejected the API key" | Key is wrong or was deleted. Paste it again from Google AI Studio |
 | "Gemini doesn't recognise the model" | The model ID in `lib/model.ts` is wrong or retired |
+| "Gemini rate limit or quota reached" | The key's free quota is used up (e.g. 500 requests a day per model); it resets daily |
+| "…in a short time. Please try again in about N minutes" | The app's own per-visitor limit (`lib/limits.ts`); wait, or raise the limit |
 | "rate limit or quota reached" | Too many calls. Wait a minute |
 
-> Each fact and each visit to `/api/health` is a real (small) Gemini call that counts against your quota, so don't share your link with a crowd until you add limits.
+> Each fact and each visit to `/api/health` is a real (small) Gemini call that counts against your quota. Since M3 every AI route has a per-visitor limit (see `lib/limits.ts`); they're kept in memory, so they're approximate on Vercel.
 
 ## Working with AI coding assistants
 

@@ -1,0 +1,45 @@
+/**
+ * Every limit on AI use, in one place, so they're easy to see and change.
+ * (Each route's maxDuration must be written in the route file itself, as a
+ * plain number, for Next.js to read it: itinerary 60, chat 30, fact and
+ * health 15 seconds.)
+ */
+
+/**
+ * The longest answer each kind of call may give, in tokens. Generous on
+ * purpose: a structured answer that's cut off fails to parse.
+ */
+export const MAX_TOKENS = {
+  placeCheck: 500,
+  agent: 3000,
+  composer: 8000,
+  critic: 1500,
+  chatStep: 2000,
+} as const;
+
+/** The AI SDK retries twice by default; once is enough and keeps slow days shorter. */
+export const MODEL_RETRIES = 1;
+
+/** Model steps for one chat message: look-ups or an update, then the answer. */
+export const CHAT_MAX_STEPS = 4;
+
+/** Planning time guard (ms since the request started): skip extras rather than time out at 60 s. */
+export const PLAN_TIME = {
+  /** Start the critic only before this. */
+  criticBy: 30_000,
+  /** Re-compose with the critic's fixes only before this. */
+  recomposeBy: 40_000,
+  /** Give up on the re-compose by this, keeping the first plan (photos and weather still need time). */
+  finishBy: 52_000,
+} as const;
+
+/** Requests per visitor (by IP address) per window, for each AI route. */
+export const RATE_LIMITS = {
+  itinerary: { max: 6, windowMs: 10 * 60_000 },
+  chat: { max: 30, windowMs: 10 * 60_000 },
+  fact: { max: 10, windowMs: 60_000 },
+  health: { max: 6, windowMs: 60_000 },
+} as const;
+
+/** Plans per server per day, for everyone together: protects the daily Gemini quota. */
+export const DAILY_PLAN_CAP = 300;

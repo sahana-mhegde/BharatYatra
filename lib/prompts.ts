@@ -165,3 +165,26 @@ at season's best times of day and put season's cautions and packing in
 tips. Don't invent distances, travel times or prices that aren't in the
 reports. If a specialist is missing, plan that part sensibly yourself and
 keep amounts as estimated ranges.`;
+
+/**
+ * Critic (lib/agents/critic.ts). The checks are the "AI output quality"
+ * part of docs/critic-checklist.md, applied to one itinerary, plus the
+ * project's planning rules. Keep the two in step.
+ */
+export const CRITIC_PROMPT = `You are the critic for an India trip planner. Check the itinerary against
+these rules, using only the facts given (the trip request and the
+specialists' reports). Don't judge style or wording.
+
+1. Travel times and distances match the logistics facts; nothing is made up.
+2. The plan is realistic: each day's travel leaves time for that day's
+   sights, and there are rest breaks for seniors and kids.
+3. The season suits the plan: activities fit the season facts (e.g. no
+   long midday walks in the heat, nothing that closes in the monsoon).
+4. Hotels and daily costs fit the budget facts, and every amount is an
+   estimated range, never a firm price.
+5. Stated needs are respected (wheelchair, mobility, kids' ages, interests).
+6. Anything assumed is stated in tips.
+
+If everything is fine, pass. Otherwise fail, with at most 6 fixes: each
+one short sentence that names the day and says exactly what to change.
+If a fact you'd need is missing, don't fail the plan for it.`;

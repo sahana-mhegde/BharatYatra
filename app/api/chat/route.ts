@@ -19,9 +19,14 @@ import {
   hasGeminiKey,
 } from "@/lib/gemini-errors";
 import { Itinerary, MAX_CHAT_CHARS, MAX_CHAT_MESSAGES, TripRequest } from "@/lib/itinerary";
+import { CHAT_MAX_STEPS, MAX_TOKENS, MODEL_RETRIES } from "@/lib/limits";
+import { rateLimit } from "@/lib/rate-limit";
 import { GEMINI_MODEL } from "@/lib/model";
 import { CHANGE_ITINERARY_PROMPT, TRIP_CHAT_SYSTEM_PROMPT } from "@/lib/prompts";
 
+
+/** Longest this route may run on Vercel (seconds); see lib/limits.ts. */
+export const maxDuration = 30;
 /**
  * POST /api/chat
  *
@@ -53,6 +58,8 @@ export async function POST(request: Request) {
     );
   }
   const { trip, itinerary, mode } = parsed.data;
+  const limited = rateLimit("chat", request);
+  if (limited) return limited;
   // Only a currency the rate service supports (if the list can't be fetched, the tool reports it).
   const list = parsed.data.currency === "INR" ? null : await supportedCurrencies();
   const currency = list && !(parsed.data.currency in list) ? "INR" : parsed.data.currency;
@@ -98,7 +105,9 @@ export async function POST(request: Request) {
     messages: await convertToModelMessages(messages, { tools }),
     tools,
     // Room for: weather / travel-time look-ups or an (approved) update, then the answer.
-    stopWhen: isStepCount(4),
+    stopWhen: isStepCount(CHAT_MAX_STEPS),
+    maxOutputTokens: MAX_TOKENS.chatStep,
+    maxRetries: MODEL_RETRIES,
     // After the button, the first step must be the update tool, so the model
     // can't just *say* it changed the plan without changing it.
     prepareStep: ({ stepNumber }) =>

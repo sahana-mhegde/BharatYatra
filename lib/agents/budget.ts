@@ -8,6 +8,7 @@ import { generateText, Output } from "ai";
 import { z } from "zod";
 import { tripBrief } from "@/lib/agents/trip-brief";
 import { type TripRequest, tripDays } from "@/lib/itinerary";
+import { MAX_TOKENS, MODEL_RETRIES } from "@/lib/limits";
 import { GEMINI_MODEL } from "@/lib/model";
 import { BUDGET_AGENT_PROMPT } from "@/lib/prompts";
 
@@ -78,6 +79,8 @@ export async function budgetAgent(trip: TripRequest): Promise<BudgetResult | nul
       (
         await generateText({
           model: google(GEMINI_MODEL),
+          maxOutputTokens: MAX_TOKENS.agent,
+          maxRetries: MODEL_RETRIES,
           output: Output.object({ schema: BudgetReport }),
           system: BUDGET_AGENT_PROMPT,
           prompt: prompt + extra,

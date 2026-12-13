@@ -12,6 +12,7 @@ import type { LogisticsReport } from "@/lib/agents/logistics";
 import type { SeasonReport } from "@/lib/agents/season";
 import { tripBrief } from "@/lib/agents/trip-brief";
 import { Itinerary, type TripRequest, tripDays } from "@/lib/itinerary";
+import { MAX_TOKENS, MODEL_RETRIES } from "@/lib/limits";
 import { GEMINI_MODEL } from "@/lib/model";
 import { COMPOSER_PROMPT, TRIP_PLANNER_SYSTEM_PROMPT } from "@/lib/prompts";
 
@@ -32,14 +33,24 @@ const MISSING_TIPS: Record<keyof SpecialistReports, string> = {
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
-/** One Itinerary from the specialists' reports. Throws if the model call fails. */
-export async function composeItinerary(trip: TripRequest, reports: SpecialistReports): Promise<Itinerary> {
+/**
+ * One Itinerary from the specialists' reports. Throws if the model call
+ * fails. `fixes` (from the critic) asks for one improved version.
+ */
+export async function composeItinerary(
+  trip: TripRequest,
+  reports: SpecialistReports,
+  { fixes = [], abortSignal }: { fixes?: string[]; abortSignal?: AbortSignal } = {},
+): Promise<Itinerary> {
   const days = tripDays(trip.fromDate, trip.toDate);
   const report = (name: keyof SpecialistReports) =>
     reports[name] ? `${name}: ${JSON.stringify(reports[name])}` : `${name}: missing (this specialist couldn't help)`;
 
   const { output } = await generateText({
     model: google(GEMINI_MODEL),
+    maxOutputTokens: MAX_TOKENS.composer,
+    maxRetries: MODEL_RETRIES,
+    abortSignal,
     output: Output.object({ schema: Itinerary }),
     system: `${TRIP_PLANNER_SYSTEM_PROMPT}\n\n${COMPOSER_PROMPT}`,
     prompt: [
@@ -52,6 +63,9 @@ export async function composeItinerary(trip: TripRequest, reports: SpecialistRep
       report("logistics"),
       report("budget"),
       report("culture"),
+      ...(fixes.length > 0
+        ? ["", "A reviewer found these problems in your last version. Fix them all, and keep everything else:", ...fixes.map((f) => `- ${f}`)]
+        : []),
     ].join("\n"),
   });
 

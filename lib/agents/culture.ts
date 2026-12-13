@@ -7,6 +7,7 @@ import { generateText, Output } from "ai";
 import { z } from "zod";
 import { tripBrief } from "@/lib/agents/trip-brief";
 import type { TripRequest } from "@/lib/itinerary";
+import { MAX_TOKENS, MODEL_RETRIES } from "@/lib/limits";
 import { GEMINI_MODEL } from "@/lib/model";
 import { CULTURE_AGENT_PROMPT } from "@/lib/prompts";
 
@@ -37,6 +38,8 @@ export async function cultureAgent(trip: TripRequest): Promise<CultureReport | n
   try {
     const { output } = await generateText({
       model: google(GEMINI_MODEL),
+      maxOutputTokens: MAX_TOKENS.agent,
+      maxRetries: MODEL_RETRIES,
       output: Output.object({ schema: CultureReport }),
       system: CULTURE_AGENT_PROMPT,
       prompt: tripBrief(trip),

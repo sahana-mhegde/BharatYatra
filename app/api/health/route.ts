@@ -6,18 +6,24 @@ import {
   describeGeminiError,
   hasGeminiKey,
 } from "@/lib/gemini-errors";
+import { rateLimit } from "@/lib/rate-limit";
 import { GEMINI_MODEL } from "@/lib/model";
 
+
+/** Longest this route may run on Vercel (seconds); see lib/limits.ts. */
+export const maxDuration = 15;
 /**
  * GET /api/health
  *
  * Confirms the Gemini API key works by making one tiny model call.
  * Server-only: the key is read here and never sent to the browser.
  */
-export async function GET() {
+export async function GET(request: Request) {
   // Run on every request, never at build time, so `npm run build`
   // passes without a key.
   await connection();
+  const limited = rateLimit("health", request);
+  if (limited) return limited;
 
   if (!hasGeminiKey()) {
     return Response.json(

@@ -6,6 +6,7 @@ import {
   describeGeminiError,
   hasGeminiKey,
 } from "@/lib/gemini-errors";
+import { rateLimit } from "@/lib/rate-limit";
 import { GEMINI_MODEL } from "@/lib/model";
 
 // A random topic each time, so the model doesn't repeat the same fact.
@@ -21,6 +22,9 @@ const TOPICS = [
 
 const FactRequest = z.object({ seen: z.array(z.string().max(500)).max(20) });
 
+
+/** Longest this route may run on Vercel (seconds); see lib/limits.ts. */
+export const maxDuration = 15;
 /**
  * POST /api/fact
  *
@@ -31,6 +35,8 @@ const FactRequest = z.object({ seen: z.array(z.string().max(500)).max(20) });
  * someone clicks the button (never on prefetch or at build time).
  */
 export async function POST(request: Request) {
+  const limited = rateLimit("fact", request);
+  if (limited) return limited;
   const body = FactRequest.safeParse(await request.json().catch(() => null));
   const seen = body.success ? body.data.seen : [];
   const topic = TOPICS[Math.floor(Math.random() * TOPICS.length)];
