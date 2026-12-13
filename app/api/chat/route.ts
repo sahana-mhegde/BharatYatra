@@ -10,7 +10,7 @@ import {
 import { z } from "zod";
 import { findImagesForDays } from "@/lib/day-images";
 import { TravelMode, getTravelTime } from "@/lib/travel-times";
-import { getTripWeather } from "@/lib/weather";
+import { forecastForDays, getTripWeather } from "@/lib/weather";
 import {
   MISSING_KEY_MESSAGE,
   describeGeminiError,
@@ -152,8 +152,15 @@ function chatTools(trip: TripRequest, current: Itinerary, needsApproval: boolean
         const changedDays = itinerary.days.filter(
           (d) => current.days.find((c) => c.day === d.day)?.landmark !== d.landmark,
         );
-        const images = changedDays.length > 0 ? await findImagesForDays(changedDays) : {};
-        return { changed: true as const, itinerary, images };
+        // New forecasts only for days whose city changed.
+        const movedDays = itinerary.days.filter(
+          (d) => current.days.find((c) => c.day === d.day)?.city !== d.city,
+        );
+        const [images, { weather }] = await Promise.all([
+          changedDays.length > 0 ? findImagesForDays(changedDays) : {},
+          movedDays.length > 0 ? forecastForDays(movedDays, trip.fromDate) : { weather: {} },
+        ]);
+        return { changed: true as const, itinerary, images, weather };
       },
       // The model only needs to know it worked, not the whole plan again.
       toModelOutput: ({ output }) => ({

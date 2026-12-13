@@ -23,13 +23,26 @@ const GeocodeReply = z.object({
 });
 
 /**
+ * Popular travel names the geocoder doesn't know (or matches to the wrong
+ * place), mapped to the official town name it does know.
+ */
+const GEOCODE_NAMES: Record<string, string> = {
+  coorg: "Madikeri",
+  kodagu: "Madikeri",
+  alleppey: "Alappuzha",
+  pondicherry: "Puducherry",
+  pondy: "Puducherry",
+};
+
+/**
  * The best match in India for `city`, or null if there's none.
  * Throws if the service can't be reached, so callers can tell
  * "not found" apart from "unavailable".
  */
 export async function geocodeCity(city: string): Promise<Place | null> {
   // "Hampi, Karnataka" → "Hampi": the service matches place names only.
-  const name = city.split(",")[0].trim();
+  const typed = city.split(",")[0].trim();
+  const name = GEOCODE_NAMES[typed.toLowerCase()] ?? typed;
   if (!name) return null;
   const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
   url.search = new URLSearchParams({ name, count: "1", countryCode: "IN", language: "en" }).toString();

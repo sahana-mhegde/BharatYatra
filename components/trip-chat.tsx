@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import {
   DayImages,
+  DayWeatherMap,
   Itinerary,
   MAX_CHAT_CHARS,
   MAX_CHAT_MESSAGES,
@@ -26,7 +27,9 @@ type ChatMessage = UIMessage<
   {
     updateItinerary: {
       input: { changed: boolean; changes: string; itinerary: Itinerary };
-      output: { changed: false } | { changed: true; itinerary: Itinerary; images: DayImages };
+      output:
+        | { changed: false }
+        | { changed: true; itinerary: Itinerary; images: DayImages; weather: DayWeatherMap };
     };
     getWeather: { input: { city: string }; output: WeatherResult };
     getTravelTime: { input: { from: string; to: string; mode: TravelMode }; output: TravelTimeResult };
@@ -35,7 +38,12 @@ type ChatMessage = UIMessage<
 
 const TRANSPORT = new DefaultChatTransport<ChatMessage>({ api: "/api/chat" });
 
-const UpdateOutput = z.object({ changed: z.literal(true), itinerary: Itinerary, images: DayImages });
+const UpdateOutput = z.object({
+  changed: z.literal(true),
+  itinerary: Itinerary,
+  images: DayImages,
+  weather: DayWeatherMap.catch({}),
+});
 
 /**
  * After Yes, send the answer back so the server runs the update. After No,
@@ -73,7 +81,7 @@ export function TripChat({
 }: {
   trip: TripRequest;
   itinerary: Itinerary;
-  onUpdate: (itinerary: Itinerary, images: DayImages) => void;
+  onUpdate: (itinerary: Itinerary, images: DayImages, weather: DayWeatherMap) => void;
   canUndo: boolean;
   onUndo: () => void;
 }) {
@@ -94,7 +102,7 @@ export function TripChat({
           applied.current.add(part.toolCallId);
           const update = UpdateOutput.safeParse(part.output);
           if (update.success) {
-            onUpdate(update.data.itinerary, update.data.images);
+            onUpdate(update.data.itinerary, update.data.images, update.data.weather);
             setLastUpdateId(part.toolCallId);
           }
         }

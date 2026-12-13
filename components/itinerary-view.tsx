@@ -1,5 +1,13 @@
 import Image from "next/image";
-import { type DayImages, type Journey, type ShownItinerary, LONG_TRIP_KM, suggestedModes } from "@/lib/itinerary";
+import {
+  type DayImages,
+  type DayWeatherMap,
+  type Journey,
+  type ShownItinerary,
+  type WeatherStatus,
+  LONG_TRIP_KM,
+  suggestedModes,
+} from "@/lib/itinerary";
 
 const TRAVEL_ICONS: Record<string, string> = {
   car: "🚗",
@@ -27,10 +35,18 @@ function travelIcon(mode: string) {
 export function ItineraryView({
   itinerary,
   images = {},
+  weather = {},
+  weatherStatus,
+  forecastAsOf,
   oneColumn = false,
 }: {
   itinerary: ShownItinerary;
   images?: DayImages;
+  /** Forecasts by day number, from Open-Meteo (see lib/weather.ts). */
+  weather?: DayWeatherMap;
+  weatherStatus?: WeatherStatus;
+  /** When the forecast was fetched; shown for saved trips so it isn't mistaken for fresh. */
+  forecastAsOf?: string;
   /** One day card per row on wide screens (when the chat panel sits beside it). */
   oneColumn?: boolean;
 }) {
@@ -41,6 +57,23 @@ export function ItineraryView({
       </h2>
       <JourneyCard label="Getting there" journey={itinerary.gettingThere} />
       <p className="mt-4 text-slate-700">{itinerary.summary}</p>
+      {weatherStatus === "tooFar" && (
+        <p className="mt-2 text-sm text-slate-600">
+          🌦️ Weather forecasts appear when your trip is within 15 days.
+        </p>
+      )}
+      {weatherStatus === "ok" && forecastAsOf && (
+        <p className="mt-2 text-sm text-slate-600">
+          🌦️ Forecast from{" "}
+          {new Date(forecastAsOf).toLocaleDateString("en-IN", {
+            weekday: "short",
+            day: "numeric",
+            month: "short",
+            timeZone: "Asia/Kolkata",
+          })}
+          : it may have changed since.
+        </p>
+      )}
 
       <ol className={`mt-6 grid gap-4 sm:grid-cols-2 ${oneColumn ? "lg:grid-cols-1" : ""}`}>
         {itinerary.days.map((day) => {
@@ -83,6 +116,7 @@ export function ItineraryView({
                   {day.theme}
                 </h3>
                 <p className="mt-1 text-sm text-slate-600">📍 {day.landmark}</p>
+                <DayForecast forecast={weather[String(day.day)]} />
 
                 {day.travel && (
                   <p className="mt-3 rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-900">
@@ -147,6 +181,31 @@ export function ItineraryView({
         </div>
       )}
     </section>
+  );
+}
+
+/** "2026-12-17" → "Thu 17 Dec" (the date itself, whatever the viewer's time zone). */
+function shortDate(iso: string) {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
+}
+
+/** One day's forecast line; nothing when there's no forecast to show. */
+function DayForecast({ forecast }: { forecast: DayWeatherMap[string] | undefined }) {
+  if (forecast === "notYet") {
+    return <p className="mt-1 text-sm text-slate-500">🌦️ Forecast not available yet</p>;
+  }
+  if (!forecast) return null;
+  const temp = forecast.maxTempC == null ? "–" : `${Math.round(forecast.maxTempC)}°C`;
+  const rain = forecast.rainChancePercent == null ? "–" : `${forecast.rainChancePercent}%`;
+  return (
+    <p className="mt-1 text-sm text-sky-800">
+      🌦️ {shortDate(forecast.date)} · {temp} · {rain} rain
+    </p>
   );
 }
 

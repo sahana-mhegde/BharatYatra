@@ -87,7 +87,13 @@ export function LastItinerary({ query }: { query: string }) {
               {new Date(trip.savedAt).toLocaleString()}
             </p>
             <div className="-mt-6">
-              <ItineraryView itinerary={trip.itinerary} images={trip.images} />
+              <ItineraryView
+                itinerary={trip.itinerary}
+                images={trip.images}
+                weather={trip.weather}
+                weatherStatus={trip.weatherStatus}
+                forecastAsOf={trip.weatherFetchedAt}
+              />
             </div>
           </>
         )}

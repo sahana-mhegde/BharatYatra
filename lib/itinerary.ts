@@ -223,11 +223,34 @@ export type DayImage = z.infer<typeof DayImage>;
 export const DayImages = z.record(z.string(), DayImage.nullable());
 export type DayImages = z.infer<typeof DayImages>;
 
+/** One day's forecast from Open-Meteo (null when a number is missing). */
+export const DayWeather = z.object({
+  date: z.string(),
+  maxTempC: z.number().nullable(),
+  rainChancePercent: z.number().nullable(),
+});
+export type DayWeather = z.infer<typeof DayWeather>;
+
+/**
+ * Forecasts keyed by day number ("1", "2", ...): a forecast, "notYet" when
+ * the day is beyond the forecast window, or null when it couldn't be fetched.
+ */
+export const DayWeatherMap = z.record(z.string(), z.union([DayWeather, z.literal("notYet"), z.null()]));
+export type DayWeatherMap = z.infer<typeof DayWeatherMap>;
+
+/** ok: some days have a forecast; tooFar: the trip starts beyond the window; none: nothing fetched. */
+export const WeatherStatus = z.enum(["ok", "tooFar", "none"]);
+export type WeatherStatus = z.infer<typeof WeatherStatus>;
+
 /** The last planned trip, kept in the browser (localStorage) for the search page. */
 export const SavedTrip = z.object({
   request: TripRequest,
   itinerary: ShownItinerary,
   images: DayImages,
+  // Optional: trips saved before forecasts were added still load.
+  weather: DayWeatherMap.optional(),
+  weatherStatus: WeatherStatus.optional(),
+  weatherFetchedAt: z.string().optional(),
   savedAt: z.string(),
 });
 export type SavedTrip = z.infer<typeof SavedTrip>;

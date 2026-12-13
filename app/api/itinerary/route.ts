@@ -6,6 +6,7 @@ import {
   hasGeminiKey,
 } from "@/lib/gemini-errors";
 import { findImagesForDays } from "@/lib/day-images";
+import { forecastForDays } from "@/lib/weather";
 import {
   Itinerary,
   NOT_IN_INDIA_MESSAGE,
@@ -21,8 +22,9 @@ import { TRIP_PLANNER_SYSTEM_PROMPT } from "@/lib/prompts";
  * POST /api/itinerary
  *
  * Body: a TripRequest (see lib/itinerary.ts).
- * Reply: { itinerary, images } where itinerary is shaped like Itinerary
- * and images maps each day number to a different free photo (or null), or { error } with
+ * Reply: { itinerary, images, weather, weatherStatus } where itinerary is
+ * shaped like Itinerary, images maps each day number to a different free
+ * photo (or null) and weather to that day's forecast (see forecastForDays), or { error } with
  * a friendly message. If "Travelling to" is outside India: 422 with
  * { error: "notInIndia", message, suggestions } and no itinerary.
  */
@@ -84,9 +86,13 @@ export async function POST(request: Request) {
         .filter(Boolean)
         .join("\n"),
     });
-    // Photos are a nice extra: if the lookup fails, the plan still shows.
-    const images = await findImagesForDays(output.days);
-    return Response.json({ itinerary: output, images });
+    // Photos and forecasts are nice extras, fetched side by side: if either
+    // lookup fails, the plan still shows.
+    const [images, { weather, weatherStatus }] = await Promise.all([
+      findImagesForDays(output.days),
+      forecastForDays(output.days, trip.fromDate),
+    ]);
+    return Response.json({ itinerary: output, images, weather, weatherStatus });
   } catch (error) {
     return Response.json(
       { error: describeGeminiError(error) },

@@ -7,7 +7,9 @@ import { ItineraryView } from "@/components/itinerary-view";
 import { TripChat } from "@/components/trip-chat";
 import {
   DayImages,
+  DayWeatherMap,
   Itinerary,
+  WeatherStatus,
   MAX_DAYS,
   SAVED_TRIP_KEY,
   type SavedTrip,
@@ -27,7 +29,15 @@ type FieldErrors = Partial<Record<string, string>>;
 type Result =
   | { status: "idle" }
   | { status: "loading" }
-  | { status: "done"; request: TripRequest; itinerary: Itinerary; images: DayImages }
+  | {
+      status: "done";
+      request: TripRequest;
+      itinerary: Itinerary;
+      images: DayImages;
+      weather: DayWeatherMap;
+      weatherStatus: WeatherStatus;
+      weatherFetchedAt: string;
+    }
   | { status: "error"; message: string }
   // "Travelling to" is outside India; suggestions show after a click.
   | { status: "notInIndia"; message: string; suggestions: string[]; showSuggestions: boolean };
@@ -164,11 +174,16 @@ export function TripForm() {
         return;
       }
       const images = DayImages.safeParse(data.images);
+      const weather = DayWeatherMap.safeParse(data.weather);
+      const weatherStatus = WeatherStatus.safeParse(data.weatherStatus);
       const done = {
         status: "done",
         request,
         itinerary: itinerary.data,
         images: images.success ? images.data : {},
+        weather: weather.success ? weather.data : {},
+        weatherStatus: weatherStatus.success ? weatherStatus.data : "none",
+        weatherFetchedAt: new Date().toISOString(),
       } as const;
       save(done);
       setPlanId((id) => id + 1); // a new plan starts a new, empty chat
@@ -188,6 +203,9 @@ export function TripForm() {
       request: trip.request,
       itinerary: trip.itinerary,
       images: trip.images,
+      weather: trip.weather,
+      weatherStatus: trip.weatherStatus,
+      weatherFetchedAt: trip.weatherFetchedAt,
       savedAt: new Date().toISOString(),
     };
     try {
@@ -202,10 +220,16 @@ export function TripForm() {
   const [planId, setPlanId] = useState(0);
   const [previous, setPrevious] = useState<Extract<Result, { status: "done" }> | null>(null);
 
-  function applyUpdate(itinerary: Itinerary, newImages: DayImages) {
+  function applyUpdate(itinerary: Itinerary, newImages: DayImages, newWeather: DayWeatherMap) {
     if (result.status !== "done") return;
-    // Days whose landmark changed get the new photos; the rest keep theirs.
-    const next = { ...result, itinerary, images: { ...result.images, ...newImages } };
+    // Days whose landmark changed get new photos, and days whose city
+    // changed get a new forecast; the rest keep theirs.
+    const next = {
+      ...result,
+      itinerary,
+      images: { ...result.images, ...newImages },
+      weather: { ...result.weather, ...newWeather },
+    };
     setPrevious(result);
     setResult(next);
     save(next);
@@ -445,7 +469,13 @@ export function TripForm() {
             </div>
           )}
           {result.status === "done" && (
-            <ItineraryView itinerary={result.itinerary} images={result.images} oneColumn />
+            <ItineraryView
+              itinerary={result.itinerary}
+              images={result.images}
+              weather={result.weather}
+              weatherStatus={result.weatherStatus}
+              oneColumn
+            />
           )}
         </div>
       </div>
