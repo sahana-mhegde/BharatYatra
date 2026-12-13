@@ -13,4 +13,9 @@ facts; give ranges and say they are estimates.
 
 You cannot ask questions in this conversation: you must always reply
 with a complete plan. If something is still missing, make a sensible
-assumption and state it in tips.`;
+assumption and state it in tips.
+
+For every day, suggest one hotel for that night: a real, well-known hotel
+rated 3 stars or more, close to the city's airport, railway station or bus
+stand. Name the station or airport it is near, and give the price of a
+room per night as a range, as an estimate.`;

@@ -9,13 +9,13 @@ As a traveller planning a trip in India, I want to enter where, when and how I'm
 <!-- Each line is something you can try in the browser. -->
 - [ ] When I open any page, I see a collapsed menu on the left (☰ opens it) with Home, Login, Create account, Travel form and Contact us (behind a ☰ button on phones).
 - [ ] When I click Login or Create account, I see a friendly "coming soon" message; when I click Contact us, I see "KSS AI workshop".
-- [ ] When I search with the bar at the top of the page, I see a friendly "No itinerary yet" message.
-- [ ] When I fill in the Travel form (region or cities, month, 1–7 days, travelers, budget in INR, interests) and submit, I see the trip title, summary, one card per day and a list of tips.
+- [ ] When I search with the bar at the top of the page, I see my last planned trip (saved in this browser) if it matches, or a friendly "No itinerary yet" message with my last trip below it.
+- [ ] When I fill in the Travel form (region or cities, from date, to date for a 1–7 day trip, travelers, budget in INR, interests; all empty with examples as placeholders) and submit, I see the trip title, summary, one card per day and a list of tips.
 - [ ] When a field is missing, or days is outside 1–7, I see which field needs fixing; when Gemini fails, I see a friendly message, not a crash.
 
 ## 3. Not now
 - Real login or accounts (no auth, no database)
-- Saving itineraries, so search has nothing to find yet
+- Saving itineraries on a server (only the last trip is kept, in the browser's localStorage)
 - Travel times and seasons from `data/*.json` (the files don't exist yet); until then the model's travel times and costs are shown as estimates
 
 ---
@@ -28,8 +28,8 @@ As a traveller planning a trip in India, I want to enter where, when and how I'm
   - AI: `lib/prompts.ts` (system prompt), `lib/itinerary.ts` (Zod schemas), `app/api/itinerary/route.ts`
   - Form and results: `components/trip-form.tsx`, `components/itinerary-view.tsx`
 - **Data shapes:**
-  - `TripRequest` = { region, month, days (whole number, 1–7), travelers, budgetINR (> 0), interests, comments (optional, up to 500 characters) }; all but comments required
-  - `Itinerary` = { tripTitle, summary, days[]: { day, city, theme, landmark, morning, afternoon, evening, travel: { mode, from, to, hours } or null on days without travel, estCostINR }, tips[] }
+  - `TripRequest` = { region, fromDate, toDate (YYYY-MM-DD; trip of 1–7 days, start not in the past), travelers, seniorAges[] (each above 65) and kidAges[] (each 0–16), one per senior or kid mentioned in travelers, budgetINR (optional, > 0), interests, comments (optional, up to 500 characters) }; all but comments required
+  - `Itinerary` = { tripTitle, summary, days[]: { day, city, theme, landmark, morning, afternoon, evening, hotel: { name, stars (3–5), nearTo, estPerNightINR }, travel: { mode, from, to, hours } or null on days without travel, estCostINR }, tips[] }
 - **Model call:** `POST /api/itinerary` checks the body with `TripRequest` (bad input → 400 with a friendly message), checks the key, then calls `generateText` with `Output.object({ schema: Itinerary })`, the system prompt from `lib/prompts.ts`, and the trip details. Model: `GEMINI_MODEL` from `lib/model.ts` (`gemini-3.5-flash-lite`). The prompt is the user's text plus one line: if something is still missing, make a sensible assumption and state it in tips. Errors go through `describeGeminiError`.
 
 ## 5. Tasks
@@ -41,6 +41,8 @@ As a traveller planning a trip in India, I want to enter where, when and how I'm
 - [x] 6. `POST /api/itinerary` route with structured output
 - [x] 7. Day cards and tips; "Planning your trip…" loading state and friendly error; M1 changelog entry and README folder tour
 
+- [x] 13. Home page: no "AI Developers Workshop", new tagline; empty search shows a Travel form link; an age box per senior (above 65) and kid (0–16) mentioned in Travelers; budget optional; a 3-star-plus hotel near the airport, railway station or bus stand for each day, with an estimated room rate per night
+- [x] 12. No default values (examples as placeholders); From date and To date calendars replace Month and Days; the last trip is saved in the browser and shown on the search page
 - [x] 11. Each day names its main landmark; the photo shows that landmark (rated, clean photos only; no garbage, slums, accidents and similar)
 - [x] 10. A different photo of the city on each day card: landmarks (temples, museums, forts, palaces, monuments) alternating with beaches, parks and lakes
 - [x] 9. Optional Comments field (e.g. "senior needs wheelchair access"), passed to the model

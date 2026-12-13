@@ -1,11 +1,25 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { ItineraryView } from "@/components/itinerary-view";
-import { DayImages, Itinerary, MAX_DAYS, MONTHS, TripRequest } from "@/lib/itinerary";
+import {
+  DayImages,
+  Itinerary,
+  MAX_DAYS,
+  SAVED_TRIP_KEY,
+  type SavedTrip,
+  KID_MAX_AGE,
+  SENIOR_MIN_AGE,
+  TripRequest,
+  countTravelers,
+  todayISO,
+  tripDays,
+} from "@/lib/itinerary";
 
-type Fields = Record<keyof TripRequest, string>;
-type FieldErrors = Partial<Record<keyof TripRequest, string>>;
+type AgeField = "seniorAges" | "kidAges";
+type Fields = Record<Exclude<keyof TripRequest, AgeField>, string>;
+// Keyed by field name, or "seniorAges.0" etc. for a single age box.
+type FieldErrors = Partial<Record<string, string>>;
 
 type Result =
   | { status: "idle" }
@@ -13,24 +27,45 @@ type Result =
   | { status: "done"; itinerary: Itinerary; images: DayImages }
   | { status: "error"; message: string };
 
-// Pre-filled with the example from the spec, so it's quick to try.
-const EXAMPLE: Fields = {
-  region: "Rajasthan",
-  month: "December",
-  days: "7",
-  travelers: "2 adults, 1 senior",
-  budgetINR: "150000",
-  interests: "Forts, food",
+// Every field starts empty; examples are shown as placeholders only.
+const EMPTY: Fields = {
+  region: "",
+  fromDate: "",
+  toDate: "",
+  travelers: "",
+  budgetINR: "",
+  interests: "",
   comments: "",
 };
+
+const noSubscribe = () => () => {};
 
 const inputClass =
   "mt-1 w-full rounded-lg border border-slate-900/15 bg-white px-3 py-2 text-slate-900 outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-200";
 
 /** The Travel form: checks the fields, asks the server, shows the plan. */
 export function TripForm() {
-  const [fields, setFields] = useState<Fields>(EXAMPLE);
+  const [fields, setFields] = useState<Fields>(EMPTY);
+  const [ages, setAges] = useState<Record<AgeField, string[]>>({ seniorAges: [], kidAges: [] });
   const [errors, setErrors] = useState<FieldErrors>({});
+
+  // One age box per senior and per kid mentioned in "Travelers".
+  const counts = countTravelers(fields.travelers);
+  const ageCount: Record<AgeField, number> = { seniorAges: counts.seniors, kidAges: counts.kids };
+
+  function updateAge(kind: AgeField, index: number, value: string) {
+    const next = Array.from({ length: ageCount[kind] }, (_, i) => ages[kind][i] ?? "");
+    next[index] = value;
+    setAges({ ...ages, [kind]: next });
+    setErrors({ ...errors, [kind]: undefined, [`${kind}.${index}`]: undefined });
+  }
+
+  function ageValues(kind: AgeField) {
+    return Array.from({ length: ageCount[kind] }, (_, i) => {
+      const value = ages[kind][i] ?? "";
+      return value === "" ? undefined : Number(value);
+    });
+  }
   const [result, setResult] = useState<Result>({ status: "idle" });
 
   function update(name: keyof Fields, value: string) {
@@ -42,14 +77,14 @@ export function TripForm() {
     event.preventDefault();
     const parsed = TripRequest.safeParse({
       ...fields,
-      days: fields.days === "" ? undefined : Number(fields.days),
-      budgetINR: fields.budgetINR === "" ? undefined : Number(fields.budgetINR),
+      seniorAges: ageValues("seniorAges"),
+      kidAges: ageValues("kidAges"),
+      budgetINR: fields.budgetINR.trim() === "" ? undefined : Number(fields.budgetINR),
     });
     if (!parsed.success) {
       const next: FieldErrors = {};
       for (const issue of parsed.error.issues) {
-        const name = issue.path[0] as keyof TripRequest;
-        next[name] ??= issue.message;
+        next[issue.path.join(".")] ??= issue.message;
       }
       setErrors(next);
       return;
@@ -72,11 +107,19 @@ export function TripForm() {
         return;
       }
       const images = DayImages.safeParse(data.images);
-      setResult({
-        status: "done",
+      const saved: SavedTrip = {
+        request: parsed.data,
         itinerary: itinerary.data,
         images: images.success ? images.data : {},
-      });
+        savedAt: new Date().toISOString(),
+      };
+      // Keep the latest trip in this browser, so the search page can find it.
+      try {
+        localStorage.setItem(SAVED_TRIP_KEY, JSON.stringify(saved));
+      } catch {
+        // Storage full or blocked: the plan still shows, it just isn't saved.
+      }
+      setResult({ status: "done", itinerary: saved.itinerary, images: saved.images });
     } catch {
       setResult({
         status: "error",
@@ -105,6 +148,11 @@ export function TripForm() {
     );
   }
 
+  // Today's date, read in the browser only (the page itself is prebuilt).
+  const today = useSyncExternalStore(noSubscribe, todayISO, () => "");
+  const days =
+    fields.fromDate && fields.toDate ? tripDays(fields.fromDate, fields.toDate) : 0;
+
   const textProps = (name: keyof Fields) => ({
     id: name,
     name,
@@ -125,28 +173,69 @@ export function TripForm() {
         noValidate
         className="grid gap-4 rounded-2xl border border-slate-900/10 bg-white/85 p-6 shadow-sm sm:grid-cols-2"
       >
-        {field("region", "Region or cities", <input {...textProps("region")} placeholder="Rajasthan" />)}
+        <div className="sm:col-span-2">
+          {field("region", "Region or cities", <input {...textProps("region")} placeholder="e.g. Rajasthan" />)}
+        </div>
         {field(
-          "month",
-          "Month",
-          <select {...textProps("month")}>
-            {MONTHS.map((m) => (
-              <option key={m}>{m}</option>
-            ))}
-          </select>,
+          "fromDate",
+          "From date",
+          <input {...textProps("fromDate")} type="date" min={today || undefined} />,
         )}
         {field(
-          "days",
-          `Days (1–${MAX_DAYS})`,
-          <input {...textProps("days")} type="number" min={1} max={MAX_DAYS} inputMode="numeric" />,
+          "toDate",
+          `To date (up to ${MAX_DAYS} days)`,
+          <input {...textProps("toDate")} type="date" min={fields.fromDate || today || undefined} />,
         )}
-        {field("travelers", "Travelers", <input {...textProps("travelers")} placeholder="2 adults, 1 senior" />)}
+        <p className="text-sm text-slate-600 sm:col-span-2 sm:-mt-2">
+          {days >= 1 && days <= MAX_DAYS
+            ? `🗓️ ${days} day${days === 1 ? "" : "s"}`
+            : `Pick dates for a trip of 1 to ${MAX_DAYS} days.`}
+        </p>
+        {field("travelers", "Travelers", <input {...textProps("travelers")} placeholder="e.g. 2 adults, 1 senior, 1 kid" />)}
+        {(["seniorAges", "kidAges"] as const).map((kind) =>
+          ageCount[kind] > 0 ? (
+            <fieldset key={kind} className="sm:col-span-2">
+              <legend className="text-sm font-medium text-slate-900">
+                {kind === "seniorAges"
+                  ? `Age of each senior (above ${SENIOR_MIN_AGE - 1})`
+                  : `Age of each kid (0–${KID_MAX_AGE})`}
+              </legend>
+              <div className="mt-1 flex flex-wrap gap-3">
+                {Array.from({ length: ageCount[kind] }, (_, i) => {
+                  const key = `${kind}.${i}`;
+                  const label = `${kind === "seniorAges" ? "Senior" : "Kid"} ${i + 1}`;
+                  return (
+                    <div key={key} className="w-28">
+                      <label htmlFor={key} className="text-xs text-slate-600">
+                        {label}
+                      </label>
+                      <input
+                        id={key}
+                        type="number"
+                        inputMode="numeric"
+                        min={kind === "seniorAges" ? SENIOR_MIN_AGE : 0}
+                        max={kind === "seniorAges" ? 120 : KID_MAX_AGE}
+                        placeholder={kind === "seniorAges" ? "e.g. 70" : "e.g. 8"}
+                        value={ages[kind][i] ?? ""}
+                        onChange={(e) => updateAge(kind, i, e.target.value)}
+                        aria-invalid={Boolean(errors[key])}
+                        className={inputClass}
+                      />
+                      {errors[key] && <p className="mt-1 text-xs text-rose-700">{errors[key]}</p>}
+                    </div>
+                  );
+                })}
+              </div>
+              {errors[kind] && <p className="mt-1 text-sm text-rose-700">{errors[kind]}</p>}
+            </fieldset>
+          ) : null,
+        )}
         {field(
           "budgetINR",
-          "Budget (INR, total)",
-          <input {...textProps("budgetINR")} type="number" min={1} inputMode="numeric" placeholder="150000" />,
+          "Budget (INR, total, optional)",
+          <input {...textProps("budgetINR")} type="number" min={1} inputMode="numeric" placeholder="e.g. 150000" />,
         )}
-        {field("interests", "Interests", <input {...textProps("interests")} placeholder="Forts, food" />)}
+        {field("interests", "Interests", <input {...textProps("interests")} placeholder="e.g. Forts, food" />)}
         <div className="sm:col-span-2">
           {field(
             "comments",

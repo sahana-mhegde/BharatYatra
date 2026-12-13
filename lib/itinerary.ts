@@ -6,32 +6,99 @@ import { z } from "zod";
  * must return. Both are checked with Zod on the server.
  */
 
-export const MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-] as const;
-
 export const MAX_DAYS = 7;
 
-export const TripRequest = z.object({
-  region: z.string().trim().min(1, "Enter a region or cities, e.g. Rajasthan."),
-  month: z.enum(MONTHS, { error: "Choose a travel month." }),
-  days: z
-    .number({ error: "Enter the number of days." })
-    .int("Days must be a whole number.")
-    .min(1, `Days must be between 1 and ${MAX_DAYS}.`)
-    .max(MAX_DAYS, `Days must be between 1 and ${MAX_DAYS}.`),
-  travelers: z.string().trim().min(1, "Describe who is travelling, e.g. 2 adults, 1 senior."),
-  budgetINR: z
-    .number({ error: "Enter a budget in INR." })
-    .positive("Budget must be more than ₹0."),
-  interests: z.string().trim().min(1, "Enter at least one interest, e.g. forts, food."),
-  comments: z
-    .string()
-    .trim()
-    .max(500, "Keep comments under 500 characters.")
-    .optional(),
-});
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Number of trip days from one YYYY-MM-DD date to another, both included. */
+export function tripDays(fromDate: string, toDate: string) {
+  return Math.round((Date.parse(toDate) - Date.parse(fromDate)) / DAY_MS) + 1;
+}
+
+/** Today as YYYY-MM-DD in the visitor's (or server's) own time zone. */
+export function todayISO() {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+
+export const SENIOR_MIN_AGE = 66; // seniors are above 65
+export const KID_MAX_AGE = 16; // kids are 0 to 16
+
+/**
+ * How many seniors and kids the "Travelers" text mentions, e.g.
+ * "2 adults, 1 senior, 2 kids" → { seniors: 1, kids: 2 }. A word without a
+ * number ("adults and a senior") counts as one.
+ */
+export function countTravelers(text: string) {
+  function count(pattern: RegExp) {
+    let total = 0;
+    for (const match of text.matchAll(pattern)) {
+      total += match[1] ? Number(match[1]) : 1;
+    }
+    return Math.min(total, 20);
+  }
+  return {
+    seniors: count(/(?:(\d+)\s*)?\b(?:senior|elder|grandparent)/gi),
+    kids: count(/(?:(\d+)\s*)?\b(?:kid|child|children|infant|baby|babies|toddler)/gi),
+  };
+}
+
+export const TripRequest = z
+  .object({
+    region: z.string().trim().min(1, "Enter a region or cities, e.g. Rajasthan."),
+    fromDate: z.string().regex(DATE, "Choose a start date."),
+    toDate: z.string().regex(DATE, "Choose an end date."),
+    travelers: z.string().trim().min(1, "Describe who is travelling, e.g. 2 adults, 1 senior."),
+    seniorAges: z
+      .array(
+        z
+          .number({ error: "Enter each senior's age." })
+          .int("Ages must be whole numbers.")
+          .min(SENIOR_MIN_AGE, "Seniors must be above 65 years of age.")
+          .max(120, "Check this age."),
+      )
+      .max(20),
+    kidAges: z
+      .array(
+        z
+          .number({ error: "Enter each kid's age." })
+          .int("Ages must be whole numbers.")
+          .min(0, "Kids are between 0 and 16 years of age.")
+          .max(KID_MAX_AGE, "Kids are between 0 and 16 years of age."),
+      )
+      .max(20),
+    budgetINR: z
+      .number({ error: "Enter the budget as a number." })
+      .positive("Budget must be more than ₹0.")
+      .optional(),
+    interests: z.string().trim().min(1, "Enter at least one interest, e.g. forts, food."),
+    comments: z
+      .string()
+      .trim()
+      .max(500, "Keep comments under 500 characters.")
+      .optional(),
+  })
+  .superRefine(({ fromDate, toDate, travelers, seniorAges, kidAges }, ctx) => {
+    const { seniors, kids } = countTravelers(travelers);
+    if (seniorAges.length !== seniors) {
+      ctx.addIssue({ code: "custom", path: ["seniorAges"], message: `Enter the age of each senior (${seniors}).` });
+    }
+    if (kidAges.length !== kids) {
+      ctx.addIssue({ code: "custom", path: ["kidAges"], message: `Enter the age of each kid (${kids}).` });
+    }
+    if (!DATE.test(fromDate) || !DATE.test(toDate)) return;
+    // One day of slack, so a visitor ahead of the server's time zone isn't rejected.
+    if (Date.parse(fromDate) < Date.parse(todayISO()) - DAY_MS) {
+      ctx.addIssue({ code: "custom", path: ["fromDate"], message: "The start date can't be in the past." });
+    }
+    const days = tripDays(fromDate, toDate);
+    if (days < 1) {
+      ctx.addIssue({ code: "custom", path: ["toDate"], message: "The end date must be on or after the start date." });
+    } else if (days > MAX_DAYS) {
+      ctx.addIssue({ code: "custom", path: ["toDate"], message: `Trips can be at most ${MAX_DAYS} days long.` });
+    }
+  });
 export type TripRequest = z.infer<typeof TripRequest>;
 
 export const Itinerary = z.object({
@@ -60,6 +127,20 @@ export const Itinerary = z.object({
           })
           .nullable()
           .describe("The day's move between cities, or null if none"),
+        hotel: z
+          .object({
+            name: z.string().describe("A real, well-known hotel with 3 stars or more"),
+            // No min/max here: an out-of-range rating shouldn't fail the whole plan;
+            // the card shows 3 to 5 stars.
+            stars: z.number().describe("Star rating, 3 to 5"),
+            nearTo: z
+              .string()
+              .describe("The airport, railway station or bus stand it is close to, by name"),
+            estPerNightINR: z
+              .string()
+              .describe("Estimated range for one room per night in INR, e.g. ₹4,000–6,000"),
+          })
+          .describe("Where to stay that night: 3 stars or more, close to the airport, railway station or bus stand"),
         estCostINR: z
           .string()
           .describe("Estimated cost range for the day in INR, e.g. ₹8,000–12,000"),
@@ -83,3 +164,13 @@ export type DayImage = z.infer<typeof DayImage>;
 /** Photos keyed by day number ("1", "2", ...); null when none was found. */
 export const DayImages = z.record(z.string(), DayImage.nullable());
 export type DayImages = z.infer<typeof DayImages>;
+
+/** The last planned trip, kept in the browser (localStorage) for the search page. */
+export const SavedTrip = z.object({
+  request: TripRequest,
+  itinerary: Itinerary,
+  images: DayImages,
+  savedAt: z.string(),
+});
+export type SavedTrip = z.infer<typeof SavedTrip>;
+export const SAVED_TRIP_KEY = "india-trip-planner:last-itinerary";

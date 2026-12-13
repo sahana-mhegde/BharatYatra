@@ -11,6 +11,11 @@ const TRAVEL_ICONS: Record<string, string> = {
   boat: "⛴️",
 };
 
+/** Hotels are 3 stars or more; keep odd values from the model in range. */
+function stars(value: number) {
+  return Math.min(5, Math.max(3, Math.round(value)));
+}
+
 function travelIcon(mode: string) {
   const key = Object.keys(TRAVEL_ICONS).find((k) =>
     mode.toLowerCase().includes(k),
@@ -99,6 +104,19 @@ export function ItineraryView({
                     </div>
                   ))}
                 </dl>
+
+                <div className="mt-4 rounded-lg bg-violet-50 px-3 py-2 text-sm text-violet-950">
+                  <p className="font-medium">
+                    🏨 {day.hotel.name}{" "}
+                    <span aria-label={`${stars(day.hotel.stars)} stars`} className="text-amber-500">
+                      {"★".repeat(stars(day.hotel.stars))}
+                    </span>
+                  </p>
+                  <p className="text-violet-900/80">
+                    Near {day.hotel.nearTo} · {day.hotel.estPerNightINR} per room per night
+                    (estimate)
+                  </p>
+                </div>
 
                 <p className="mt-4 text-sm font-medium text-emerald-800">
                   Est. {day.estCostINR}{" "}

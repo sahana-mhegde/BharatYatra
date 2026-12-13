@@ -108,7 +108,7 @@ ai-app-starter/
 │   ├── page.tsx              # The home page: skyline, facts button, changelog
 │   ├── layout.tsx            # Shared shell: side menu, search bar, fonts
 │   ├── plan/page.tsx         # Travel form and the generated itinerary
-│   ├── search/page.tsx       # Search results ("No itinerary yet" for now)
+│   ├── search/page.tsx       # Search results: your last planned trip
 │   ├── login/, signup/       # "Coming soon" pages
 │   ├── contact/page.tsx      # Contact us
 │   ├── globals.css           # Tailwind CSS setup and colours
@@ -121,6 +121,7 @@ ai-app-starter/
 │   ├── search-bar.tsx        # Search bar at the top of every page
 │   ├── trip-form.tsx         # The Travel form (runs in the browser)
 │   ├── itinerary-view.tsx    # Day cards and tips
+│   ├── last-itinerary.tsx    # Last trip from browser storage, for search
 │   ├── message-card.tsx      # Simple centred message pages
 │   ├── india-skyline.tsx     # Illustrated skyline and bunting
 │   └── fact-button.tsx       # "Facts about India" button (runs in the browser)

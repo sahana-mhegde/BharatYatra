@@ -6,7 +6,7 @@ import {
   hasGeminiKey,
 } from "@/lib/gemini-errors";
 import { findImagesForDays } from "@/lib/day-images";
-import { Itinerary, TripRequest } from "@/lib/itinerary";
+import { Itinerary, TripRequest, tripDays } from "@/lib/itinerary";
 import { GEMINI_MODEL } from "@/lib/model";
 import { TRIP_PLANNER_SYSTEM_PROMPT } from "@/lib/prompts";
 
@@ -28,6 +28,7 @@ export async function POST(request: Request) {
     );
   }
   const trip = parsed.data;
+  const days = tripDays(trip.fromDate, trip.toDate);
 
   if (!hasGeminiKey()) {
     return Response.json({ error: MISSING_KEY_MESSAGE }, { status: 503 });
@@ -41,10 +42,16 @@ export async function POST(request: Request) {
       prompt: [
         "Plan this trip:",
         `- Region or cities: ${trip.region}`,
-        `- Month: ${trip.month}`,
-        `- Days: ${trip.days} (return exactly ${trip.days} days)`,
+        `- Dates: ${trip.fromDate} to ${trip.toDate} (use these for the season)`,
+        `- Days: ${days} (return exactly ${days} days)`,
         `- Travelers: ${trip.travelers}`,
-        `- Budget: ₹${trip.budgetINR.toLocaleString("en-IN")} in total`,
+        trip.seniorAges.length > 0
+          ? `- Seniors' ages: ${trip.seniorAges.join(", ")} (plan a gentle pace)`
+          : "",
+        trip.kidAges.length > 0 ? `- Kids' ages: ${trip.kidAges.join(", ")}` : "",
+        trip.budgetINR
+          ? `- Budget: ₹${trip.budgetINR.toLocaleString("en-IN")} in total`
+          : "- Budget: not given; plan a comfortable mid-range trip",
         `- Interests: ${trip.interests}`,
         trip.comments
           ? `- Traveller's comments (respect these, e.g. accessibility needs): ${trip.comments}`
