@@ -17,8 +17,12 @@ export const MAX_TOKENS = {
   chatStep: 2000,
 } as const;
 
-/** The AI SDK retries twice by default; once is enough and keeps slow days shorter. */
-export const MODEL_RETRIES = 1;
+/**
+ * Retries per model call when Gemini says "too many requests". Kept at the
+ * AI SDK's default of 2: a plan fires several calls at once, and with only
+ * 1 retry the free tier's per-minute limit made live plans fail.
+ */
+export const MODEL_RETRIES = 2;
 
 /** Model steps for one chat message: look-ups or an update, then the answer. */
 export const CHAT_MAX_STEPS = 4;
