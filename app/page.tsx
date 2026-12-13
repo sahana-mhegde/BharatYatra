@@ -1,5 +1,5 @@
 ﻿import { IndiaBunting, IndiaSkyline } from "@/components/india-skyline";
-import { RiddleButton } from "@/components/riddle-button";
+import { FactButton } from "@/components/fact-button";
 
 type ChangelogEntry = {
   milestone: string;
@@ -10,6 +10,18 @@ type ChangelogEntry = {
 // Newest first. Add an entry here each time you finish a milestone.
 const changelog: ChangelogEntry[] = [
   {
+    milestone: "M1",
+    title: "Trip form and day-by-day itinerary",
+    changes: [
+      "Travel form: region, month, 1–7 days, travelers, budget, interests and comments",
+      "Gemini plans the trip as structured output, checked with a Zod schema",
+      "One card per day, plus tips; costs and travel times shown as estimates",
+      "Collapsible menu on the left: Home, Login, Create account, Travel form, Contact us",
+      "Free photos of beaches, parks and lakes on the day cards",
+      "Search bar at the top (no saved itineraries yet)",
+    ],
+  },
+  {
     milestone: "M0",
     title: "Placeholder app live",
     changes: [
@@ -18,7 +30,7 @@ const changelog: ChangelogEntry[] = [
       "Model ID set in one place: lib/model.ts",
       "Shared project rules for AI coding assistants",
       "Colourful illustrated skyline of Indian landmarks on the landing page",
-      "\"Ask me a riddle\" button to check the Gemini connection",
+      "\"Facts about India\" button to check the Gemini connection",
     ],
   },
 ];
@@ -45,11 +57,8 @@ export default function Home() {
       <IndiaSkyline className="pointer-events-none mt-8 h-[clamp(200px,26vw,420px)] w-full" />
 
       <div className="relative w-full max-w-xl px-6 text-center">
-        <p className="mt-10 inline-block rounded-full border border-slate-900/15 bg-white/60 px-5 py-2 text-sm backdrop-blur-sm">
-          Coming soon: your trip planner
-        </p>
 
-        <RiddleButton />
+        <FactButton />
 
         <section aria-labelledby="changelog" className="mt-16 text-left">
           <h2

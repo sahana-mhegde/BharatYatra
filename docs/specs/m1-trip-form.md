@@ -1,29 +1,50 @@
-# Spec: <feature name>
+# Spec: Itinerary Form
 
-**Milestone:** M? · **Status:** Draft / Approved / Done
+**Milestone:** M1 · **Status:** Approved
 
 ## 1. Why
-As a <who>, I want to <do what>, so that <why>.
+As a traveller planning a trip in India, I want to enter where, when and how I'm travelling and get a short day-by-day plan shown as cards, so that I can see a realistic trip at a glance.
 
 ## 2. Done when
 <!-- Each line is something you can try in the browser. -->
-- [ ] When I <do something>, I see <result>.
-- [ ] When <something goes wrong>, I see <a friendly message>.
+- [ ] When I open any page, I see a collapsed menu on the left (☰ opens it) with Home, Login, Create account, Travel form and Contact us (behind a ☰ button on phones).
+- [ ] When I click Login or Create account, I see a friendly "coming soon" message; when I click Contact us, I see "KSS AI workshop".
+- [ ] When I search with the bar at the top of the page, I see a friendly "No itinerary yet" message.
+- [ ] When I fill in the Travel form (region or cities, month, 1–7 days, travelers, budget in INR, interests) and submit, I see the trip title, summary, one card per day and a list of tips.
+- [ ] When a field is missing, or days is outside 1–7, I see which field needs fixing; when Gemini fails, I see a friendly message, not a crash.
 
 ## 3. Not now
-- <what this spec deliberately leaves out>
+- Real login or accounts (no auth, no database)
+- Saving itineraries, so search has nothing to find yet
+- Travel times and seasons from `data/*.json` (the files don't exist yet); until then the model's travel times and costs are shown as estimates
 
 ---
 <!-- Everything below is drafted by the AI and approved by you before any code. -->
 
 ## 4. Plan
-- **Files:** <what's added or changed>
-- **Data shapes:** <Zod schemas for inputs and model output>
-- **Model call:** <what the prompt asks for, and the shape of the reply>
+- **Files:**
+  - Menu and search: `components/side-menu.tsx`, `components/search-bar.tsx`, both added to `app/layout.tsx`
+  - Pages: `app/login/page.tsx`, `app/signup/page.tsx`, `app/contact/page.tsx`, `app/search/page.tsx`, `app/plan/page.tsx`
+  - AI: `lib/prompts.ts` (system prompt), `lib/itinerary.ts` (Zod schemas), `app/api/itinerary/route.ts`
+  - Form and results: `components/trip-form.tsx`, `components/itinerary-view.tsx`
+- **Data shapes:**
+  - `TripRequest` = { region, month, days (whole number, 1–7), travelers, budgetINR (> 0), interests, comments (optional, up to 500 characters) }; all but comments required
+  - `Itinerary` = { tripTitle, summary, days[]: { day, city, theme, morning, afternoon, evening, travel: { mode, from, to, hours } or null on days without travel, estCostINR }, tips[] }
+- **Model call:** `POST /api/itinerary` checks the body with `TripRequest` (bad input → 400 with a friendly message), checks the key, then calls `generateText` with `Output.object({ schema: Itinerary })`, the system prompt from `lib/prompts.ts`, and the trip details. Model: `GEMINI_MODEL` from `lib/model.ts` (`gemini-3.5-flash-lite`). The prompt is the user's text plus one line: if something is still missing, make a sensible assumption and state it in tips. Errors go through `describeGeminiError`.
 
 ## 5. Tasks
-- [ ] <small step that can be reviewed on its own>
-- [ ] <next step>
+- [x] 1. Side menu (Home, Login, Create account, Travel form, Contact us) in the layout, with a ☰ toggle on phones; "coming soon" Login and Create account pages; Contact us page showing "KSS AI workshop"
+- [x] 2. Search bar at the top of every page; `/search` page with the "No itinerary yet" message and a link to the Travel form
+- [x] 3. System prompt in `lib/prompts.ts`
+- [x] 4. `TripRequest` and `Itinerary` Zod schemas in `lib/itinerary.ts`
+- [x] 5. Travel form page at `/plan`, pre-filled with the Rajasthan example, with an error under each invalid field
+- [x] 6. `POST /api/itinerary` route with structured output
+- [x] 7. Day cards and tips; "Planning your trip…" loading state and friendly error; M1 changelog entry and README folder tour
+
+- [x] 9. Optional Comments field (e.g. "senior needs wheelchair access"), passed to the model
+- [x] 8. Menu on the left, collapsed by default; free beach, park, garden or lake photo from Wikimedia Commons on each day card, with its credit (no photo if none is found)
+
+Run `npm run build` after each task.
 
 ## 6. Check
 - [ ] Every line in "Done when" is true

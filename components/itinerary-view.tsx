@@ -1,0 +1,124 @@
+import Image from "next/image";
+import type { CityImages, Itinerary } from "@/lib/itinerary";
+
+const TRAVEL_ICONS: Record<string, string> = {
+  car: "🚗",
+  taxi: "🚕",
+  bus: "🚌",
+  train: "🚆",
+  flight: "✈️",
+  plane: "✈️",
+  boat: "⛴️",
+};
+
+function travelIcon(mode: string) {
+  const key = Object.keys(TRAVEL_ICONS).find((k) =>
+    mode.toLowerCase().includes(k),
+  );
+  return key ? TRAVEL_ICONS[key] : "🧭";
+}
+
+/** The generated trip: title, summary, one card per day, then tips. */
+export function ItineraryView({
+  itinerary,
+  images = {},
+}: {
+  itinerary: Itinerary;
+  images?: CityImages;
+}) {
+  return (
+    <section aria-labelledby="trip-title" className="mt-10">
+      <h2 id="trip-title" className="text-2xl font-bold text-slate-900">
+        {itinerary.tripTitle}
+      </h2>
+      <p className="mt-2 text-slate-700">{itinerary.summary}</p>
+
+      <ol className="mt-6 grid gap-4 sm:grid-cols-2">
+        {itinerary.days.map((day) => {
+          const photo = images[day.city];
+          return (
+            <li
+              key={day.day}
+              className="overflow-hidden rounded-2xl border border-slate-900/10 bg-white/90 shadow-sm"
+            >
+              {photo && (
+                <figure>
+                  <div className="relative aspect-[16/9] bg-slate-100">
+                    <Image
+                      src={photo.url}
+                      alt={photo.title}
+                      fill
+                      sizes="(min-width: 640px) 50vw, 100vw"
+                      className="object-cover"
+                    />
+                  </div>
+                  <figcaption className="truncate px-5 pt-2 text-[11px] text-slate-500">
+                    Photo:{" "}
+                    <a
+                      href={photo.source}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="underline"
+                    >
+                      {photo.author}
+                    </a>{" "}
+                    · {photo.license} · Wikimedia Commons
+                  </figcaption>
+                </figure>
+              )}
+              <div className="p-5">
+                <p className="text-xs font-semibold uppercase tracking-widest text-orange-700">
+                  Day {day.day} · {day.city}
+                </p>
+                <h3 className="mt-1 font-semibold text-slate-900">
+                  {day.theme}
+                </h3>
+
+                {day.travel && (
+                  <p className="mt-3 rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-900">
+                    <span aria-hidden="true">
+                      {travelIcon(day.travel.mode)}{" "}
+                    </span>
+                    {day.travel.from} → {day.travel.to} by {day.travel.mode} · ~
+                    {day.travel.hours} h (estimate)
+                  </p>
+                )}
+
+                <dl className="mt-3 space-y-2 text-sm text-slate-700">
+                  {(
+                    [
+                      ["🌅 Morning", day.morning],
+                      ["☀️ Afternoon", day.afternoon],
+                      ["🌙 Evening", day.evening],
+                    ] as const
+                  ).map(([label, text]) => (
+                    <div key={label}>
+                      <dt className="font-medium text-slate-900">{label}</dt>
+                      <dd>{text}</dd>
+                    </div>
+                  ))}
+                </dl>
+
+                <p className="mt-4 text-sm font-medium text-emerald-800">
+                  Est. {day.estCostINR}{" "}
+                  <span className="font-normal text-slate-500">(estimate)</span>
+                </p>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+
+      {itinerary.tips.length > 0 && (
+        <div className="mt-6 rounded-2xl border border-amber-300/60 bg-amber-50/90 p-5">
+          <h3 className="font-semibold text-slate-900">💡 Tips</h3>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">
+            {itinerary.tips.map((tip) => (
+              <li key={tip}>{tip}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+}

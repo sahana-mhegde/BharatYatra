@@ -48,8 +48,8 @@ flowchart LR
    ```bash
    npm run dev
    ```
-5. **See it.** Open [http://localhost:3000](http://localhost:3000). You should see **India Trip Planner: Coming soon: your trip planner**.
-   Click **🧩 Ask me a riddle**. A riddle with **✓ Gemini is connected** means your key works.
+5. **See it.** Open [http://localhost:3000](http://localhost:3000). You should see **India Trip Planner** above a colourful skyline of Indian landmarks.
+   Click **🇮🇳 Facts about India**. A fact with **✓ Gemini is connected** means your key works.
 
 ### Put it online
 
@@ -69,7 +69,7 @@ From now on, every push to `main` redeploys automatically.
 - [ ] The project is in **your own** GitHub repo, and `.env.local` is **not** in it
 - [ ] Your `.vercel.app` link loads the same page from a phone or another browser
 - [ ] `GOOGLE_GENERATIVE_AI_API_KEY` is set in Vercel → Settings → Environment Variables
-- [ ] **Ask me a riddle** works on your live link
+- [ ] **Facts about India** works on your live link
 - [ ] You posted your live link in the cohort chat
 
 ---
@@ -105,15 +105,29 @@ flowchart LR
 ```
 ai-app-starter/
 ├── app/
-│   ├── page.tsx              # The home page: placeholder, riddle button, changelog
-│   ├── layout.tsx            # Shared HTML shell, fonts and page title
+│   ├── page.tsx              # The home page: skyline, facts button, changelog
+│   ├── layout.tsx            # Shared shell: side menu, search bar, fonts
+│   ├── plan/page.tsx         # Travel form and the generated itinerary
+│   ├── search/page.tsx       # Search results ("No itinerary yet" for now)
+│   ├── login/, signup/       # "Coming soon" pages
+│   ├── contact/page.tsx      # Contact us
 │   ├── globals.css           # Tailwind CSS setup and colours
 │   └── api/
 │       ├── health/route.ts   # GET /api/health: checks your Gemini key (server only)
-│       └── riddle/route.ts   # POST /api/riddle: asks Gemini for a riddle (server only)
+│       ├── itinerary/route.ts # POST /api/itinerary: plans a trip with Gemini (server only)
+│       └── fact/route.ts     # POST /api/fact: asks Gemini for a fact about India (server only)
 ├── components/
-│   └── riddle-button.tsx     # "Ask me a riddle" button (runs in the browser)
+│   ├── side-menu.tsx         # Left menu, collapsed to icons (☰ to open)
+│   ├── search-bar.tsx        # Search bar at the top of every page
+│   ├── trip-form.tsx         # The Travel form (runs in the browser)
+│   ├── itinerary-view.tsx    # Day cards and tips
+│   ├── message-card.tsx      # Simple centred message pages
+│   ├── india-skyline.tsx     # Illustrated skyline and bunting
+│   └── fact-button.tsx       # "Facts about India" button (runs in the browser)
 ├── lib/
+│   ├── prompts.ts            # System prompt for the trip planner
+│   ├── itinerary.ts          # Zod schemas: TripRequest, Itinerary, DayImage
+│   ├── day-images.ts         # Free photos for day cards from Wikimedia Commons
 │   ├── model.ts              # GEMINI_MODEL: the one place the model ID lives
 │   └── gemini-errors.ts      # Friendly messages for key and model problems
 ├── data/                     # Reference data: travel times and seasons (from M1)
@@ -144,30 +158,30 @@ ai-app-starter/
 
 Two ways to check that your key works, so a problem shows up now and not halfway through M1. Both use the model in `lib/model.ts` (`gemini-3.5-flash-lite`).
 
-**🧩 Ask me a riddle** (on the home page): the friendly way. The button calls `POST /api/riddle` on your own server, which asks Gemini for a short riddle and its answer. Click **Reveal the answer** once you have guessed. Your browser never sees the key.
+**🇮🇳 Facts about India** (on the home page): the friendly way. The button calls `POST /api/fact` on your own server, which asks Gemini for one short fact about India. Your browser never sees the key.
 
 ```mermaid
 sequenceDiagram
   participant B as 🌐 Browser
-  participant S as 🔒 /api/riddle (server)
+  participant S as 🔒 /api/fact (server)
   participant G as ✨ Gemini
-  B->>S: POST /api/riddle
-  S->>G: "Give me a riddle" + API key
-  G-->>S: riddle + answer
-  S-->>B: { riddle, answer }
+  B->>S: POST /api/fact
+  S->>G: "Tell me a fact about India" + API key
+  G-->>S: fact
+  S-->>B: { fact }
 ```
 
 **`/api/health`**: the technical way. Open it in the browser to see a JSON report.
 
 | What you see | Meaning |
 | --- | --- |
-| A riddle, or `"ok": true` | Key works 🎉 |
+| A fact, or `"ok": true` | Key works 🎉 |
 | "... is not set" | No key found. Check `.env.local` (then restart `npm run dev`) or Vercel's env variables (then redeploy) |
 | "Gemini rejected the API key" | Key is wrong or was deleted. Paste it again from Google AI Studio |
 | "Gemini doesn't recognise the model" | The model ID in `lib/model.ts` is wrong or retired |
 | "rate limit or quota reached" | Too many calls. Wait a minute |
 
-> Each riddle and each visit to `/api/health` is a real (small) Gemini call that counts against your quota, so don't share your link with a crowd until you add limits.
+> Each fact and each visit to `/api/health` is a real (small) Gemini call that counts against your quota, so don't share your link with a crowd until you add limits.
 
 ## Working with AI coding assistants
 
