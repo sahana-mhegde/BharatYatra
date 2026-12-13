@@ -10,7 +10,7 @@ import { generateText, Output } from "ai";
 import { z } from "zod";
 import { tripBrief } from "@/lib/agents/trip-brief";
 import { type TripRequest, suggestedModes } from "@/lib/itinerary";
-import { MAX_TOKENS, MODEL_RETRIES } from "@/lib/limits";
+import { MODEL_RETRIES } from "@/lib/limits";
 import { GEMINI_MODEL } from "@/lib/model";
 import { LOGISTICS_AGENT_PROMPT } from "@/lib/prompts";
 import { type TravelMode, getTravelTime } from "@/lib/travel-times";
@@ -74,7 +74,6 @@ export async function logisticsAgent(trip: TripRequest): Promise<LogisticsReport
   try {
     const { output: plan } = await generateText({
       model: google(GEMINI_MODEL),
-      maxOutputTokens: MAX_TOKENS.agent,
       maxRetries: MODEL_RETRIES,
       output: Output.object({ schema: RoutePlan }),
       system: LOGISTICS_AGENT_PROMPT,

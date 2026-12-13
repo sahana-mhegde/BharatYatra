@@ -15,7 +15,7 @@ import { cultureAgent } from "@/lib/agents/culture";
 import { logisticsAgent } from "@/lib/agents/logistics";
 import { seasonAgent } from "@/lib/agents/season";
 import { NOT_IN_INDIA_MESSAGE, PlaceCheck, TripRequest } from "@/lib/itinerary";
-import { MAX_TOKENS, MODEL_RETRIES, PLAN_TIME } from "@/lib/limits";
+import { MODEL_RETRIES, PLAN_TIME } from "@/lib/limits";
 import { rateLimit } from "@/lib/rate-limit";
 import { GEMINI_MODEL } from "@/lib/model";
 
@@ -116,7 +116,6 @@ async function checkPlace(region: string): Promise<PlaceCheck | null> {
     const { output } = await generateText({
       model: google(GEMINI_MODEL),
       output: Output.object({ schema: PlaceCheck }),
-      maxOutputTokens: MAX_TOKENS.placeCheck,
       maxRetries: MODEL_RETRIES,
       prompt: [
         "A traveller wants to plan a trip to the place below.",

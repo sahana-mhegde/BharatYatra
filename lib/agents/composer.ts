@@ -12,7 +12,7 @@ import type { LogisticsReport } from "@/lib/agents/logistics";
 import type { SeasonReport } from "@/lib/agents/season";
 import { tripBrief } from "@/lib/agents/trip-brief";
 import { Itinerary, type TripRequest, tripDays } from "@/lib/itinerary";
-import { MAX_TOKENS, MODEL_RETRIES } from "@/lib/limits";
+import { MODEL_RETRIES } from "@/lib/limits";
 import { GEMINI_MODEL } from "@/lib/model";
 import { COMPOSER_PROMPT, TRIP_PLANNER_SYSTEM_PROMPT } from "@/lib/prompts";
 
@@ -48,7 +48,6 @@ export async function composeItinerary(
 
   const { output } = await generateText({
     model: google(GEMINI_MODEL),
-    maxOutputTokens: MAX_TOKENS.composer,
     maxRetries: MODEL_RETRIES,
     abortSignal,
     output: Output.object({ schema: Itinerary }),

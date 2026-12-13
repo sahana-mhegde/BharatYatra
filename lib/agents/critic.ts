@@ -12,7 +12,7 @@ import type { SpecialistReports } from "@/lib/agents/composer";
 import type { Leg } from "@/lib/agents/logistics";
 import { tripBrief } from "@/lib/agents/trip-brief";
 import { type Itinerary, type TripRequest, tripDays } from "@/lib/itinerary";
-import { MAX_TOKENS, MODEL_RETRIES } from "@/lib/limits";
+import { MODEL_RETRIES } from "@/lib/limits";
 import { GEMINI_MODEL } from "@/lib/model";
 import { CRITIC_PROMPT } from "@/lib/prompts";
 
@@ -96,7 +96,6 @@ export async function criticAgent(
     };
     const { output } = await generateText({
       model: google(GEMINI_MODEL),
-      maxOutputTokens: MAX_TOKENS.critic,
       maxRetries: MODEL_RETRIES,
       abortSignal,
       output: Output.object({ schema: CriticVerdict }),

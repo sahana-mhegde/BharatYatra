@@ -19,7 +19,7 @@ import {
   hasGeminiKey,
 } from "@/lib/gemini-errors";
 import { Itinerary, MAX_CHAT_CHARS, MAX_CHAT_MESSAGES, TripRequest } from "@/lib/itinerary";
-import { CHAT_MAX_STEPS, MAX_TOKENS, MODEL_RETRIES } from "@/lib/limits";
+import { CHAT_MAX_STEPS, MODEL_RETRIES } from "@/lib/limits";
 import { rateLimit } from "@/lib/rate-limit";
 import { GEMINI_MODEL } from "@/lib/model";
 import { CHANGE_ITINERARY_PROMPT, TRIP_CHAT_SYSTEM_PROMPT } from "@/lib/prompts";
@@ -106,7 +106,6 @@ export async function POST(request: Request) {
     tools,
     // Room for: weather / travel-time look-ups or an (approved) update, then the answer.
     stopWhen: isStepCount(CHAT_MAX_STEPS),
-    maxOutputTokens: MAX_TOKENS.chatStep,
     maxRetries: MODEL_RETRIES,
     // After the button, the first step must be the update tool, so the model
     // can't just *say* it changed the plan without changing it.

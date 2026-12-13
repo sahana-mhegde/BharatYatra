@@ -9,7 +9,7 @@ import { generateText, Output } from "ai";
 import { z } from "zod";
 import { tripBrief } from "@/lib/agents/trip-brief";
 import type { TripRequest } from "@/lib/itinerary";
-import { MAX_TOKENS, MODEL_RETRIES } from "@/lib/limits";
+import { MODEL_RETRIES } from "@/lib/limits";
 import { GEMINI_MODEL } from "@/lib/model";
 import { SEASON_AGENT_PROMPT } from "@/lib/prompts";
 import { Condition, seasonFacts } from "@/lib/seasons";
@@ -43,7 +43,6 @@ export async function seasonAgent(trip: TripRequest): Promise<SeasonReport | nul
 
     const { output } = await generateText({
       model: google(GEMINI_MODEL),
-      maxOutputTokens: MAX_TOKENS.agent,
       maxRetries: MODEL_RETRIES,
       output: Output.object({ schema: SeasonAdvice }),
       system: SEASON_AGENT_PROMPT,
