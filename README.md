@@ -112,8 +112,7 @@ ai-app-starter/
 │       ├── health/route.ts   # GET /api/health: checks your Gemini key (server only)
 │       └── riddle/route.ts   # POST /api/riddle: asks Gemini for a riddle (server only)
 ├── components/
-│   ├── riddle-button.tsx     # "Ask me a riddle" button (runs in the browser)
-│   └── rangoli.tsx           # Decorative rangoli art for the landing page
+│   └── riddle-button.tsx     # "Ask me a riddle" button (runs in the browser)
 ├── lib/
 │   ├── model.ts              # GEMINI_MODEL: the one place the model ID lives
 │   └── gemini-errors.ts      # Friendly messages for key and model problems

@@ -66,28 +66,28 @@ export function RiddleButton() {
 
       <div aria-live="polite" className="w-full">
         {state.status === "done" && (
-          <figure className="rounded-xl border border-white/15 bg-slate-950/40 p-4 text-left backdrop-blur-sm">
-            <blockquote className="text-white/90">{state.riddle}</blockquote>
+          <figure className="rounded-xl border border-slate-900/10 bg-white/85 p-4 text-left shadow-sm backdrop-blur-sm">
+            <blockquote className="text-slate-800">{state.riddle}</blockquote>
             {state.revealed ? (
-              <p className="mt-3 font-semibold text-amber-200">
+              <p className="mt-3 font-semibold text-orange-700">
                 Answer: {state.answer}
               </p>
             ) : (
               <button
                 type="button"
                 onClick={() => setState({ ...state, revealed: true })}
-                className="mt-3 text-sm font-medium text-amber-300 underline underline-offset-4 hover:text-amber-200"
+                className="mt-3 text-sm font-medium text-orange-700 underline underline-offset-4 hover:text-orange-900"
               >
                 Reveal the answer
               </button>
             )}
-            <figcaption className="mt-2 text-xs text-emerald-300">
+            <figcaption className="mt-2 text-xs text-emerald-700">
               ✓ Gemini is connected · {state.model}
             </figcaption>
           </figure>
         )}
         {state.status === "error" && (
-          <p className="rounded-xl border border-rose-300/30 bg-rose-950/50 p-4 text-left text-sm text-rose-100 backdrop-blur-sm">
+          <p className="rounded-xl border border-rose-300 bg-rose-50/90 p-4 text-left text-sm text-rose-800 backdrop-blur-sm">
             {state.message}
           </p>
         )}
