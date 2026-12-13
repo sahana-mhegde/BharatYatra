@@ -72,14 +72,14 @@ The project rules say travel data comes from `data/*.json`, not the model's memo
 - [x] 3. `lib/trip-budget.ts`: rooms, nights, journeys, total, per person, vs budget → build
 - [x] 4. `budget` in the itinerary and chat responses, and the Trip budget card → build
 - [x] 5. Chat: `estimateTripCost` tool and the cost rule; currency from the picker → build
-- [ ] 6. Test:
+- [x] 6. Test:
   - Bengaluru → Hampi (car), Bengaluru → Varanasi (flight vs train)
   - a family of 4 with ₹15,000 (over budget), and a two-city trip
   - chat: "how much by train?"; a hotel change updates the card; USD picked in the chat
 
   Then lint, and build with no key.
 
-  Done so far: the sums on four sample trips (Hampi car, Varanasi train vs flight, two cities, an older trip with no prices), the card in a browser (including USD and over budget), and the chat's cost card with a scripted reply. **Waiting:** real plans with the new number fields, and the chat's own answers, until the laptop's Gemini quota resets.
+  Done so far: the sums on four sample trips (Hampi car, Varanasi train vs flight, two cities, an older trip with no prices), the card in a browser (including USD and over budget), and the chat's cost card with a scripted reply. **Then tested on the live site** (13 Dec), once deployed: Gemini filled every number field, and the chat used the cost and currency tools on its own, including an unsupported currency.
 - [x] 7. Changelog and README
 
 ## 6. Check

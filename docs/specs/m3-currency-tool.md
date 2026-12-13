@@ -54,13 +54,13 @@ As an international traveller (or someone helping one), I want to ask the chat "
 - [x] 2. `convertCurrency` tool in the chat route, plus the prompt rule → build
 - [x] 3. Currency list route and picker; `currency` in the chat request → build
 - [x] 4. Chat UI: "Checking…" note and result card → build
-- [ ] 5. Test:
+- [x] 5. Test:
   - ₹25,000 to USD; a day's cost range to EUR; the picker set to GBP with no currency named; an unsupported currency; the service unreachable (mocked)
   - check that existing questions (weather, travel time, change requests) still behave
 
   Then lint, and build with no key.
 
-  Done so far: real conversions, unsupported codes, outage and garbage replies, the currency list, the picker, the currency sent with each message, the result card (with a scripted chat reply), and a bad code rejected. **Waiting:** the chat's own answers (calling the tool, the picker as default, the unsupported message, the existing questions), because the laptop's Gemini key reached its daily free limit (500 requests).
+  Done so far: real conversions, unsupported codes, outage and garbage replies, the currency list, the picker, the currency sent with each message, the result card (with a scripted chat reply), and a bad code rejected. **Then tested on the live site** (13 Dec), once deployed: Gemini filled every number field, and the chat used the cost and currency tools on its own, including an unsupported currency.
 - [x] 6. Changelog, README, and the command lists in CLAUDE.md, AGENTS.md and GEMINI.md
 
 ## 6. Check
