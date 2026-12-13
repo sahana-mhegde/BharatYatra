@@ -48,5 +48,9 @@ export const RATE_LIMITS = {
   health: { max: 6, windowMs: 60_000 },
 } as const;
 
-/** Plans per server per day, for everyone together: protects the daily Gemini quota. */
-export const DAILY_PLAN_CAP = 300;
+/**
+ * Plans per server per day, for everyone together: protects the daily
+ * Gemini quota. The free tier allows about 500 calls a day for our model,
+ * and a plan uses 6–8, so 60 plans leaves room for chat and facts.
+ */
+export const DAILY_PLAN_CAP = 60;

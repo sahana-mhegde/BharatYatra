@@ -66,7 +66,7 @@ As a traveller, I want every plan checked against our quality rules (realistic t
 | `POST /api/fact` | 10 per minute | 1 small call |
 | `GET /api/health` | 6 per minute | 1 tiny call |
 
-- **Plus a safety cap for everyone together:** 300 plans per day per server, to protect the daily Gemini quota.
+- **Plus a safety cap for everyone together:** 60 plans per day per server, to protect the daily Gemini quota (about 500 calls a day on the free tier; a plan uses 6–8). Lowered from 300 after the quota ran out on 13 Dec.
 - **Over the limit:** status 429 with `{ error: "…try again in about N minutes." }` and a `Retry-After` header. The Travel form and the chat already show the server's `error` text.
 - **Honest limitation:** Vercel may run several copies of the server, and each keeps its own count, and counts reset when a copy restarts. So the limits are approximate: good against one person or a simple bot, not a determined attacker (see "Not now").
 
