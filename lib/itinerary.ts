@@ -161,10 +161,10 @@ export const Itinerary = z.object({
           .describe("The day's move between cities, or null if none"),
         hotel: z
           .object({
-            name: z.string().describe("A real, well-known hotel with 3 stars or more"),
+            name: z.string().describe("A real, well-known hotel"),
             // No min/max here: an out-of-range rating shouldn't fail the whole plan;
-            // the card shows 3 to 5 stars.
-            stars: z.number().describe("Star rating, 3 to 5"),
+            // the card shows 2 to 5 stars.
+            stars: z.number().describe("Star rating: 3 to 5, or 2 to 3 for budget-friendly hotels"),
             nearTo: z
               .string()
               .describe("The airport, railway station or bus stand it is close to, by name"),
@@ -172,7 +172,7 @@ export const Itinerary = z.object({
               .string()
               .describe("Estimated range for one room per night in INR, e.g. ₹4,000–6,000"),
           })
-          .describe("Where to stay that night: 3 stars or more, close to the airport, railway station or bus stand"),
+          .describe("Where to stay that night: 3 stars or more (2 or 3 for budget-friendly), close to the airport, railway station or bus stand"),
         estCostINR: z
           .string()
           .describe("Estimated cost range for the day in INR, e.g. ₹8,000–12,000"),

@@ -19,9 +19,9 @@ const TRAVEL_ICONS: Record<string, string> = {
   boat: "⛴️",
 };
 
-/** Hotels are 3 stars or more; keep odd values from the model in range. */
+/** Hotels are 2 to 5 stars; keep odd values from the model in range. */
 function stars(value: number) {
-  return Math.min(5, Math.max(3, Math.round(value)));
+  return Math.min(5, Math.max(2, Math.round(value)));
 }
 
 function travelIcon(mode: string) {

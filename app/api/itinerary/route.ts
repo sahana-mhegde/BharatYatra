@@ -7,21 +7,23 @@ import {
 } from "@/lib/gemini-errors";
 import { findImagesForDays } from "@/lib/day-images";
 import { forecastForDays } from "@/lib/weather";
-import {
-  Itinerary,
-  NOT_IN_INDIA_MESSAGE,
-  PlaceCheck,
-  TripRequest,
-  countTravelers,
-  tripDays,
-} from "@/lib/itinerary";
+import { budgetAgent } from "@/lib/agents/budget";
+import { composeItinerary } from "@/lib/agents/composer";
+import { cultureAgent } from "@/lib/agents/culture";
+import { logisticsAgent } from "@/lib/agents/logistics";
+import { seasonAgent } from "@/lib/agents/season";
+import { NOT_IN_INDIA_MESSAGE, PlaceCheck, TripRequest } from "@/lib/itinerary";
 import { GEMINI_MODEL } from "@/lib/model";
-import { TRIP_PLANNER_SYSTEM_PROMPT } from "@/lib/prompts";
+
+/** Up to 60 seconds on Vercel: four specialists, then the composer. */
+export const maxDuration = 60;
 
 /**
  * POST /api/itinerary
  *
  * Body: a TripRequest (see lib/itinerary.ts).
+ * Planned by four specialist agents run in parallel (season, logistics,
+ * budget, culture; see lib/agents/) and a composer that combines them.
  * Reply: { itinerary, images, weather, weatherStatus } where itinerary is
  * shaped like Itinerary, images maps each day number to a different free
  * photo (or null) and weather to that day's forecast (see forecastForDays), or { error } with
@@ -38,7 +40,6 @@ export async function POST(request: Request) {
     );
   }
   const trip = parsed.data;
-  const days = tripDays(trip.fromDate, trip.toDate);
 
   if (!hasGeminiKey()) {
     return Response.json({ error: MISSING_KEY_MESSAGE }, { status: 503 });
@@ -53,39 +54,18 @@ export async function POST(request: Request) {
       );
     }
 
-    const { output } = await generateText({
-      model: google(GEMINI_MODEL),
-      output: Output.object({ schema: Itinerary }),
-      system: TRIP_PLANNER_SYSTEM_PROMPT,
-      prompt: [
-        "Plan this trip:",
-        trip.fromCity
-          ? `- Travelling from: ${trip.fromCity}`
-          : "- Travelling from: not given; assume the nearest major city and say so in tips",
-        `- Travelling to (region or cities): ${trip.region}`,
-        `- Dates: ${trip.fromDate} to ${trip.toDate} (use these for the season)`,
-        `- Getting home: end the last day with the journey back to ${trip.fromCity || "the starting city"}`,
-        `- Days: ${days} (return exactly ${days} days)`,
-        `- Travelers: ${trip.travelers}`,
-        trip.seniorAges.length > 0
-          ? `- Seniors' ages: ${trip.seniorAges.join(", ")} (plan a gentle pace)`
-          : "",
-        countTravelers(trip.travelers).kids > trip.kidAges.length
-          ? `- Kids' ages: ${trip.kidAges.length > 0 ? `${trip.kidAges.join(", ")}; ` : ""}not given for every kid, so plan for kids of mixed ages and say so in tips`
-          : trip.kidAges.length > 0
-            ? `- Kids' ages: ${trip.kidAges.join(", ")}`
-            : "",
-        trip.budgetINR
-          ? `- Budget: ₹${trip.budgetINR.toLocaleString("en-IN")} in total`
-          : "- Budget: not given; plan a comfortable mid-range trip",
-        `- Interests: ${trip.interests}`,
-        trip.comments
-          ? `- Traveller's comments (respect these, e.g. accessibility needs): ${trip.comments}`
-          : "",
-      ]
-        .filter(Boolean)
-        .join("\n"),
-    });
+    // Four specialists at the same time. Each returns null instead of
+    // throwing, and orNull catches anything unexpected, so one failure never
+    // sinks the plan.
+    const orNull = <T,>(p: Promise<T>) => p.catch(() => null);
+    const [season, logistics, budget, culture] = await Promise.all([
+      orNull(seasonAgent(trip)),
+      orNull(logisticsAgent(trip)),
+      orNull(budgetAgent(trip)),
+      orNull(cultureAgent(trip)),
+    ]);
+    const output = await composeItinerary(trip, { season, logistics, budget, culture });
+
     // Photos and forecasts are nice extras, fetched side by side: if either
     // lookup fails, the plan still shows.
     const [images, { weather, weatherStatus }] = await Promise.all([

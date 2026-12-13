@@ -137,7 +137,15 @@ ai-app-starter/
 ├── lib/
 │   ├── slides.ts             # Slideshow photos and their credits
 │   ├── accounts.ts           # Zod rules for Sign In and Create Account
-│   ├── prompts.ts            # System prompts for the trip planner and the chat
+│   ├── prompts.ts            # System prompts for the planner, the chat and the agents
+│   ├── agents/               # M3 trip planner: four specialists and a composer
+│   │   ├── season.ts         # Weather and season advice (forecast + data/india-seasons.json)
+│   │   ├── logistics.ts      # Stops and journeys, with real distances from travel-times.ts
+│   │   ├── budget.ts         # Spending level and hotels that fit it (checked in code)
+│   │   ├── culture.ts        # Landmarks, food, customs and accessibility
+│   │   ├── trip-brief.ts     # The Travel form request as prompt lines, shared by all agents
+│   │   └── composer.ts       # Combines the four reports into one Itinerary
+│   ├── seasons.ts            # Reads data/india-seasons.json for a place and dates
 │   ├── itinerary.ts          # Zod schemas: TripRequest, Itinerary, DayImage
 │   ├── day-images.ts         # Free photos for day cards from Wikimedia Commons
 │   ├── geocode.ts            # City → coordinates (Open-Meteo geocoding, India only)
@@ -145,7 +153,7 @@ ai-app-starter/
 │   ├── travel-times.ts       # Road routes from OSRM, train/flight from data/
 │   ├── model.ts              # GEMINI_MODEL: the one place the model ID lives
 │   └── gemini-errors.ts      # Friendly messages for key and model problems
-├── data/                     # Reference data: india-travel-times.json (draft), seasons to come
+├── data/                     # Reference data: travel times and seasons (both drafts)
 ├── docs/
 │   ├── spec-template.md      # One-page spec: copy it for every new feature
 │   ├── specs/                # Your specs live here (README.md explains how)
