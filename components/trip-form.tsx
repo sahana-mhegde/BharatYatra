@@ -1,6 +1,6 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { z } from "zod";
 import { ItineraryView } from "@/components/itinerary-view";
@@ -82,6 +82,7 @@ function placeTrip(place: string, interests: string) {
 export function TripForm() {
   // Clicking a homepage photo opens /plan?place=Hampi: fill in and plan at once.
   const params = useSearchParams();
+  const router = useRouter();
   const place = params.get("place")?.trim().slice(0, 80);
   const interests = params.get("interests")?.trim().slice(0, 200) ?? "";
   const [auto] = useState(() => (place ? placeTrip(place, interests) : null));
@@ -217,6 +218,21 @@ export function TripForm() {
     setPrevious(null);
   }
 
+  /**
+   * Reset: empty form, no itinerary or chat. The saved last trip stays, so
+   * search still finds it. A form filled from a homepage photo also drops
+   * ?place= from the address, so a refresh doesn't plan that trip again.
+   */
+  function reset() {
+    setFields(EMPTY);
+    setAges({ seniorAges: [], kidAges: [] });
+    setErrors({});
+    setResult({ status: "idle" });
+    setPrevious(null);
+    if (params.size > 0) router.replace("/plan");
+    document.getElementById("fromCity")?.focus();
+  }
+
   // On phones the form fills the screen: scroll to each new plan when it's ready.
   useEffect(() => {
     if (planId > 0 && window.matchMedia("(max-width: 1023px)").matches) {
@@ -241,7 +257,7 @@ export function TripForm() {
   ) {
     return (
       <div className={className}>
-        <label htmlFor={name} className="text-xs font-medium text-slate-800">
+        <label htmlFor={name} title={label} className="block truncate text-xs font-medium text-slate-800">
           {label}
         </label>
         {input}
@@ -284,7 +300,7 @@ export function TripForm() {
           className="grid gap-x-3 gap-y-2.5 rounded-2xl border border-slate-900/10 bg-white/85 p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4"
         >
           {field("fromCity", "Travelling from (optional)", <input {...textProps("fromCity")} placeholder="e.g. Bengaluru" />)}
-          {field("region", "Travelling to (region or cities)", <input {...textProps("region")} placeholder="e.g. Tirupati" />)}
+          {field("region", "Travelling to", <input {...textProps("region")} placeholder="e.g. Tirupati or Rajasthan" />)}
           {field(
             "fromDate",
             "From date",
@@ -338,8 +354,8 @@ export function TripForm() {
           )}
           {field(
             "budgetINR",
-            "Budget (INR, total, optional)",
-            <input {...textProps("budgetINR")} type="number" min={1} inputMode="numeric" placeholder="e.g. 150000" />,
+            "Budget ₹ (optional)",
+            <input {...textProps("budgetINR")} type="number" min={1} inputMode="numeric" placeholder="Total, e.g. 150000" />,
           )}
           {field(
             "interests",
@@ -355,16 +371,25 @@ export function TripForm() {
               maxLength={500}
               placeholder="Anything we should know, e.g. senior needs wheelchair access"
             />,
-            "sm:col-span-2 lg:order-2 lg:col-span-3",
+            "sm:col-span-2 lg:order-2 lg:col-span-2",
           )}
 
-          <div className="sm:col-span-2 lg:order-2 lg:col-span-1 lg:self-end">
+          <div className="flex gap-2 sm:col-span-2 lg:order-2 lg:col-span-2 lg:self-end">
             <button
               type="submit"
               disabled={result.status === "loading"}
-              className="w-full rounded-full bg-orange-600 px-5 py-2 text-sm font-semibold text-white shadow-lg shadow-orange-600/20 transition hover:bg-orange-700 disabled:cursor-wait disabled:opacity-70"
+              className="flex-1 whitespace-nowrap rounded-full bg-orange-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-orange-600/20 transition hover:bg-orange-700 disabled:cursor-wait disabled:opacity-70"
             >
-              {result.status === "loading" ? "Planning your trip…" : "✨ Plan my trip"}
+              {result.status === "loading" ? "Planning…" : "✨ Plan my trip"}
+            </button>
+            <button
+              type="button"
+              onClick={reset}
+              disabled={result.status === "loading"}
+              title="Clear the form to plan a different trip"
+              className="whitespace-nowrap rounded-full border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              ↺ Reset
             </button>
           </div>
         </form>

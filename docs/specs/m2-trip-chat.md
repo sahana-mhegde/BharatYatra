@@ -13,7 +13,7 @@ As a traveller, I want my itinerary to end with the trip back home, to be told k
 - [x] When I ask a plain question (e.g. "Is there an entry fee at Hampi?"), the chat answers and the itinerary stays the same.
 - [x] When I ask for a change or mention a need (e.g. "Grandma uses a wheelchair"), the chat describes the change and asks "Shall I update your itinerary?" with **Yes, update** / **No, keep it** buttons. Nothing changes until I click Yes; then the itinerary on screen updates (new photos only for changed days), the chat says "✏️ Itinerary updated", and an **Undo** button brings back the previous version. No keeps the itinerary as it is.
 - [x] When I'm on a wide screen, the chat sits in a panel on the right of the Travel form and stays in view as I scroll; on a phone it sits under the itinerary. Before I plan, the panel says it's waiting for my trip.
-- [ ] When the chat call fails or the key is missing, I see a friendly message and a "Try again" button; when I plan a new trip or open the Travel Form fresh, the chat starts empty.
+- [x] When the chat call fails or the key is missing, I see a friendly message and a "Try again" button; when I plan a new trip or open the Travel Form fresh, the chat starts empty.
 
 ## 3. Not now
 - Changing the destination, number of days or dates from the chat (use the form)
@@ -61,6 +61,6 @@ As a traveller, I want my itinerary to end with the trip back home, to be told k
 - [x] 12. Check wide and phone layouts with screenshots; lint and build
 
 ## 6. Check
-- [ ] Every line in "Done when" is true
+- [x] Every line in "Done when" is true
 - [ ] `docs/critic-checklist.md` passes
 - [x] `npm run lint` and `npm run build` pass (with no key)

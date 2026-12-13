@@ -16,7 +16,7 @@ import {
 } from "@/lib/gemini-errors";
 import { Itinerary, MAX_CHAT_CHARS, MAX_CHAT_MESSAGES, TripRequest } from "@/lib/itinerary";
 import { GEMINI_MODEL } from "@/lib/model";
-import { TRIP_CHAT_SYSTEM_PROMPT } from "@/lib/prompts";
+import { CHANGE_ITINERARY_PROMPT, TRIP_CHAT_SYSTEM_PROMPT } from "@/lib/prompts";
 
 /**
  * POST /api/chat
@@ -32,6 +32,8 @@ const MAX_ITINERARY_CHARS = 40_000;
 const ChatRequest = z.object({
   messages: z.array(z.unknown()).min(1).max(MAX_CHAT_MESSAGES, "This chat is getting long. Plan the trip again to start a new chat."),
   trip: TripRequest,
+  // "change": the traveller clicked "Change itinerary", which counts as their yes.
+  mode: z.enum(["chat", "change"]).default("chat"),
   itinerary: Itinerary,
 });
 
@@ -44,12 +46,12 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-  const { trip, itinerary } = parsed.data;
+  const { trip, itinerary, mode } = parsed.data;
   // A real 7-day plan is well under this; a bigger one would only run up the bill.
   if (JSON.stringify(itinerary).length > MAX_ITINERARY_CHARS) {
     return Response.json({ error: "This itinerary is too long to chat about." }, { status: 413 });
   }
-  const tools = itineraryTools(itinerary);
+  const tools = itineraryTools(itinerary, mode === "chat");
 
   const checked = await safeValidateUIMessages<UIMessage>({ messages: parsed.data.messages, tools });
   if (!checked.success) {
@@ -76,6 +78,7 @@ export async function POST(request: Request) {
     model: google(GEMINI_MODEL),
     system: [
       TRIP_CHAT_SYSTEM_PROMPT,
+      mode === "change" ? `\n${CHANGE_ITINERARY_PROMPT}` : "",
       "",
       `The traveller's request: ${JSON.stringify(trip)}`,
       `The current itinerary: ${JSON.stringify(itinerary)}`,
@@ -84,6 +87,12 @@ export async function POST(request: Request) {
     tools,
     // Room for: answer → (approved) update → a closing line.
     stopWhen: isStepCount(3),
+    // After the button, the first step must be the update tool, so the model
+    // can't just *say* it changed the plan without changing it.
+    prepareStep: ({ stepNumber }) =>
+      mode === "change" && stepNumber === 0
+        ? { toolChoice: { type: "tool", toolName: "updateItinerary" } }
+        : {},
   });
   return result.toUIMessageStreamResponse({
     // Never send the raw error to the browser.
@@ -92,33 +101,46 @@ export async function POST(request: Request) {
 }
 
 /**
- * The one tool the chat can use. needsApproval: the browser shows
- * Yes / No first, and execute only runs after Yes.
+ * The one tool the chat can use. With needsApproval the browser shows
+ * Yes / No first, and execute only runs after Yes. After the "Change
+ * itinerary" button, no approval is asked: the click was the yes.
  */
-function itineraryTools(current: Itinerary) {
+function itineraryTools(current: Itinerary, needsApproval: boolean) {
   return {
     updateItinerary: tool({
       description:
         "Replace the traveller's itinerary with an updated version. Call it after describing the change; the traveller must approve it first.",
       inputSchema: z.object({
+        changed: z
+          .boolean()
+          .describe("false if nothing discussed calls for a change (then copy the itinerary as it is)"),
         changes: z
           .string()
           .describe("One or two short sentences on what changes, e.g. 'Day 2: Mysore Palace instead of the Chamundi Hill climb (wheelchair-friendly)'"),
         itinerary: Itinerary.describe("The full updated itinerary; copy everything that doesn't change"),
       }),
-      needsApproval: true,
-      execute: async ({ itinerary }) => {
+      needsApproval,
+      execute: async ({ changed, itinerary }) => {
+        // Nothing actually changed: tell the browser, so it doesn't say "updated".
+        if (!changed || JSON.stringify(itinerary) === JSON.stringify(current)) {
+          return { changed: false as const };
+        }
         const problem = checkUpdate(current, itinerary);
         if (problem) throw new Error(problem);
         // New photos only for days whose landmark changed.
-        const changed = itinerary.days.filter(
+        const changedDays = itinerary.days.filter(
           (d) => current.days.find((c) => c.day === d.day)?.landmark !== d.landmark,
         );
-        const images = changed.length > 0 ? await findImagesForDays(changed) : {};
-        return { itinerary, images };
+        const images = changedDays.length > 0 ? await findImagesForDays(changedDays) : {};
+        return { changed: true as const, itinerary, images };
       },
       // The model only needs to know it worked, not the whole plan again.
-      toModelOutput: () => ({ type: "text", value: "The itinerary was updated on screen." }),
+      toModelOutput: ({ output }) => ({
+        type: "text",
+        value: output.changed
+          ? "The itinerary was updated on screen."
+          : "Nothing changed: the new itinerary was the same as the current one.",
+      }),
     }),
   };
 }

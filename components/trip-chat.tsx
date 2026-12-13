@@ -22,15 +22,15 @@ type ChatMessage = UIMessage<
   never,
   {
     updateItinerary: {
-      input: { changes: string; itinerary: Itinerary };
-      output: { itinerary: Itinerary; images: DayImages };
+      input: { changed: boolean; changes: string; itinerary: Itinerary };
+      output: { changed: false } | { changed: true; itinerary: Itinerary; images: DayImages };
     };
   }
 >;
 
 const TRANSPORT = new DefaultChatTransport<ChatMessage>({ api: "/api/chat" });
 
-const UpdateOutput = z.object({ itinerary: Itinerary, images: DayImages });
+const UpdateOutput = z.object({ changed: z.literal(true), itinerary: Itinerary, images: DayImages });
 
 /**
  * After Yes, send the answer back so the server runs the update. After No,
@@ -100,10 +100,30 @@ export function TripChat({
   const busy = status === "submitted" || status === "streaming";
   const full = messages.length >= MAX_CHAT_MESSAGES - 1;
 
+  // While a Yes / No is waiting, answer it first: a newer message or change
+  // would leave that old suggestion clickable but out of date.
+  const awaitingYesNo = messages.some((m) =>
+    m.parts.some((p) => p.type === "tool-updateItinerary" && p.state === "approval-requested"),
+  );
+
+  // "Change itinerary" needs something to go on: at least one answer.
+  const hasAnswer = messages.some(
+    (m) => m.role === "assistant" && m.parts.some((p) => p.type === "text" && p.text.trim()),
+  );
+
+  /** Update the plan from the chat so far; the click counts as the yes. */
+  function changeItinerary() {
+    if (!hasAnswer || busy || full || awaitingYesNo) return;
+    void sendMessage(
+      { text: "✏️ Change my itinerary based on our chat" },
+      { body: { ...body, mode: "change" } },
+    );
+  }
+
   function send(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const text = input.trim();
-    if (!text || busy || full) return;
+    if (!text || busy || full || awaitingYesNo) return;
     void sendMessage({ text }, { body });
     setInput("");
   }
@@ -177,6 +197,9 @@ export function TripChat({
                   </Note>
                 );
               case "output-available":
+                if (!part.output.changed) {
+                  return <Note key={key}>👍 Nothing in our chat calls for a change, so your itinerary stays the same.</Note>;
+                }
                 return (
                   <Note key={key}>
                     ✏️ Itinerary updated: {part.input.changes}{" "}
@@ -220,6 +243,26 @@ export function TripChat({
         </div>
       )}
 
+      {!full && (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={changeItinerary}
+            disabled={!hasAnswer || busy || awaitingYesNo}
+            className="rounded-full border border-orange-300 bg-orange-50 px-4 py-1.5 text-sm font-semibold text-orange-800 transition hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            ✏️ Change itinerary
+          </button>
+          <span className="text-xs text-slate-500">
+            {awaitingYesNo
+              ? "Answer Yes or No above first"
+              : hasAnswer
+                ? "Updates the plan from this chat (you can undo)"
+                : "Ask a question first"}
+          </span>
+        </div>
+      )}
+
       {full ? (
         <p className="mt-4 text-sm text-slate-600">
           This chat is full. Press &ldquo;Plan my trip&rdquo; to start a new plan and chat.
@@ -234,9 +277,10 @@ export function TripChat({
             value={input}
             onChange={(e) => setInput(e.target.value)}
             maxLength={MAX_CHAT_CHARS}
-            placeholder="e.g. Is the temple wheelchair accessible?"
+            disabled={awaitingYesNo}
+            placeholder={awaitingYesNo ? "Answer Yes or No above first" : "e.g. Is the temple wheelchair accessible?"}
             autoComplete="off"
-            className="min-w-0 flex-1 rounded-full border border-slate-900/15 bg-white px-4 py-2 text-slate-900 outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-200"
+            className="min-w-0 flex-1 rounded-full border border-slate-900/15 bg-white px-4 py-2 text-slate-900 outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-200 disabled:bg-slate-100"
           />
           {busy ? (
             <button

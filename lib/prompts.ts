@@ -52,3 +52,16 @@ received the itinerary below and is asking follow-up questions about it.
   use the Travel form and press "Plan my trip" again.
 - If the traveller says no to a change, reply in one short sentence that
   you've kept their current plan. Don't offer the same change again.`;
+
+/** Added to the chat prompt when the traveller clicks "Change itinerary". */
+export const CHANGE_ITINERARY_PROMPT = `The traveller clicked "Change itinerary": they want the plan updated now
+using everything discussed in this chat (their questions and your answers,
+e.g. a place that isn't wheelchair accessible, a fee that's too high).
+- Call updateItinerary now (no need to ask; it runs at once and the
+  traveller can undo it). Change only what the conversation calls for, and
+  keep the same rules as above. This applies even if they said no to an
+  earlier suggestion: clicking the button means they now want the update.
+- If nothing discussed calls for a change, call it with changed: false and
+  the itinerary copied as it is.
+- Afterwards, say in one short sentence what you changed (it is already done,
+  so don't write "I suggest"), or that nothing needed changing.`;
