@@ -4,7 +4,9 @@ Used from M1 onward. The app reads these files; it never asks the model to guess
 
 | File | What it holds |
 | --- | --- |
-| `india-travel-times.json` | Typical travel times between destinations |
+| `india-travel-times.json` | Typical road distance and car, train and flight times between popular places (used by the chat's `getTravelTime` tool) |
 | `india-seasons.json` | Month-by-month seasons and best times to visit |
 
-> **TODO (maintainer):** add both files before the workshop. They are not in the repo yet.
+`india-travel-times.json` is a **draft – please verify**: the numbers are typical estimates and should be checked before relying on them. Each route works in both directions; `aliases` maps old or other names (Bangalore, Mysore) to the names used in `routes`; `null` means no sensible option (no station, airport or direct flight). The app checks the file's shape with Zod when it loads.
+
+> **TODO (maintainer):** add `india-seasons.json`. It is not in the repo yet.

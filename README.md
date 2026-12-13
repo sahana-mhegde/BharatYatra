@@ -140,9 +140,12 @@ ai-app-starter/
 │   ├── prompts.ts            # System prompts for the trip planner and the chat
 │   ├── itinerary.ts          # Zod schemas: TripRequest, Itinerary, DayImage
 │   ├── day-images.ts         # Free photos for day cards from Wikimedia Commons
+│   ├── geocode.ts            # City → coordinates (Open-Meteo geocoding, India only)
+│   ├── weather.ts            # Trip forecast from Open-Meteo (16-day limit)
+│   ├── travel-times.ts       # Road routes from OSRM, train/flight from data/
 │   ├── model.ts              # GEMINI_MODEL: the one place the model ID lives
 │   └── gemini-errors.ts      # Friendly messages for key and model problems
-├── data/                     # Reference data: travel times and seasons (from M1)
+├── data/                     # Reference data: india-travel-times.json (draft), seasons to come
 ├── docs/
 │   ├── spec-template.md      # One-page spec: copy it for every new feature
 │   ├── specs/                # Your specs live here (README.md explains how)

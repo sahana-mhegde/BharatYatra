@@ -15,6 +15,9 @@ import {
   MAX_CHAT_MESSAGES,
   type TripRequest,
 } from "@/lib/itinerary";
+// Types only: nothing from these server modules reaches the browser.
+import type { TravelMode, TravelTimeResult } from "@/lib/travel-times";
+import type { WeatherResult } from "@/lib/weather";
 
 // The chat's one tool, as the browser sees it (see app/api/chat/route.ts).
 type ChatMessage = UIMessage<
@@ -25,6 +28,8 @@ type ChatMessage = UIMessage<
       input: { changed: boolean; changes: string; itinerary: Itinerary };
       output: { changed: false } | { changed: true; itinerary: Itinerary; images: DayImages };
     };
+    getWeather: { input: { city: string }; output: WeatherResult };
+    getTravelTime: { input: { from: string; to: string; mode: TravelMode }; output: TravelTimeResult };
   }
 >;
 
@@ -159,6 +164,30 @@ export function TripChat({
                   {part.text}
                 </Bubble>
               ) : null;
+            }
+            if (part.type === "tool-getWeather") {
+              if (part.state === "input-streaming") return <Note key={key}>🌦️ Checking the weather…</Note>;
+              if (part.state === "input-available")
+                return <Note key={key}>🌦️ Checking the weather for {part.input.city}…</Note>;
+              if (part.state === "output-available" && part.output.status === "ok")
+                return <WeatherTable key={key} weather={part.output} />;
+              if (part.state === "output-error")
+                return <Note key={key}>⚠️ Couldn&apos;t get the forecast.</Note>;
+              return null; // tooFar, notFound, unavailable: the answer explains
+            }
+            if (part.type === "tool-getTravelTime") {
+              if (part.state === "input-streaming") return <Note key={key}>🛣️ Checking travel time…</Note>;
+              if (part.state === "input-available")
+                return (
+                  <Note key={key}>
+                    🛣️ Checking travel time {part.input.from} → {part.input.to}…
+                  </Note>
+                );
+              if (part.state === "output-available" && part.output.status === "ok")
+                return <TravelCard key={key} travel={part.output} />;
+              if (part.state === "output-error")
+                return <Note key={key}>⚠️ Couldn&apos;t get the travel time.</Note>;
+              return null; // unknown, notFound: the answer explains
             }
             if (part.type !== "tool-updateItinerary") return null;
             switch (part.state) {
@@ -314,6 +343,74 @@ function Bubble({ from, children }: { from: "you" | "planner"; children: React.R
         }`}
       >
         {children}
+      </p>
+    </div>
+  );
+}
+
+/** "2026-12-26" → "Sat 26 Dec" (the date itself, whatever the viewer's time zone). */
+function shortDate(iso: string) {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
+}
+
+/** Open-Meteo's numbers, shown as they came: the model never retypes them. */
+function WeatherTable({ weather }: { weather: Extract<WeatherResult, { status: "ok" }> }) {
+  return (
+    <figure className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-slate-800">
+      <figcaption className="font-semibold">
+        🌦️ Forecast for {weather.city}
+        {weather.state ? `, ${weather.state}` : ""}
+      </figcaption>
+      <table className="mt-2 w-full text-left">
+        <thead className="text-xs text-slate-500">
+          <tr>
+            <th className="font-medium">Day</th>
+            <th className="font-medium">Max</th>
+            <th className="font-medium">Rain</th>
+          </tr>
+        </thead>
+        <tbody>
+          {weather.days.map((d) => (
+            <tr key={d.date}>
+              <td>{shortDate(d.date)}</td>
+              <td>{d.maxTempC == null ? "–" : `${Math.round(d.maxTempC)}°C`}</td>
+              <td>{d.rainChancePercent == null ? "–" : `${d.rainChancePercent}%`}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {weather.missingFrom && (
+        <p className="mt-2 text-xs text-slate-600">
+          No forecast yet from {shortDate(weather.missingFrom)}: forecasts cover the next 16 days.
+        </p>
+      )}
+      <p className="mt-1 text-[11px] text-slate-500">Source: Open-Meteo</p>
+    </figure>
+  );
+}
+
+const MODE_LABEL: Record<TravelMode, string> = { car: "🚗 By car", train: "🚆 By train", flight: "✈️ By flight" };
+
+function TravelCard({ travel }: { travel: Extract<TravelTimeResult, { status: "ok" }> }) {
+  return (
+    <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-slate-800">
+      <p className="font-semibold">
+        {travel.from} → {travel.to}
+      </p>
+      <p className="mt-1">
+        {MODE_LABEL[travel.mode]}: about {travel.hours} h · {travel.distanceKm.toLocaleString("en-IN")} km by road
+      </p>
+      <p className="mt-1 text-xs text-slate-600">
+        Suggested for this distance: {travel.suggested.join(" or ")}
+        {travel.note ? ` · ${travel.note}` : ""}
+      </p>
+      <p className="mt-1 text-[11px] text-slate-500">
+        Source: {travel.source === "osrm" ? "Road route (OSRM)" : "Reference data"} · estimate
       </p>
     </div>
   );

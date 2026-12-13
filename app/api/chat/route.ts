@@ -9,6 +9,8 @@ import {
 } from "ai";
 import { z } from "zod";
 import { findImagesForDays } from "@/lib/day-images";
+import { TravelMode, getTravelTime } from "@/lib/travel-times";
+import { getTripWeather } from "@/lib/weather";
 import {
   MISSING_KEY_MESSAGE,
   describeGeminiError,
@@ -51,7 +53,7 @@ export async function POST(request: Request) {
   if (JSON.stringify(itinerary).length > MAX_ITINERARY_CHARS) {
     return Response.json({ error: "This itinerary is too long to chat about." }, { status: 413 });
   }
-  const tools = itineraryTools(itinerary, mode === "chat");
+  const tools = chatTools(trip, itinerary, mode === "chat");
 
   const checked = await safeValidateUIMessages<UIMessage>({ messages: parsed.data.messages, tools });
   if (!checked.success) {
@@ -85,8 +87,8 @@ export async function POST(request: Request) {
     ].join("\n"),
     messages: await convertToModelMessages(messages, { tools }),
     tools,
-    // Room for: answer → (approved) update → a closing line.
-    stopWhen: isStepCount(3),
+    // Room for: weather / travel-time look-ups or an (approved) update, then the answer.
+    stopWhen: isStepCount(4),
     // After the button, the first step must be the update tool, so the model
     // can't just *say* it changed the plan without changing it.
     prepareStep: ({ stepNumber }) =>
@@ -101,12 +103,31 @@ export async function POST(request: Request) {
 }
 
 /**
- * The one tool the chat can use. With needsApproval the browser shows
- * Yes / No first, and execute only runs after Yes. After the "Change
+ * The chat's tools. getWeather and getTravelTime only read, so they run at
+ * once. updateItinerary changes the plan: with needsApproval the browser
+ * shows Yes / No first, and execute only runs after Yes. After the "Change
  * itinerary" button, no approval is asked: the click was the yes.
  */
-function itineraryTools(current: Itinerary, needsApproval: boolean) {
+function chatTools(trip: TripRequest, current: Itinerary, needsApproval: boolean) {
   return {
+    getWeather: tool({
+      description:
+        "Daily max temperature and chance of rain for a city on this trip, for the trip's own dates (from Open-Meteo). Only forecasts the next 16 days.",
+      inputSchema: z.object({
+        city: z.string().min(1).max(80).describe("One city or town in India on this trip, e.g. Hampi"),
+      }),
+      execute: ({ city }) => getTripWeather(city, trip.fromDate, trip.toDate),
+    }),
+    getTravelTime: tool({
+      description:
+        "Distance (km) and travel time (hours) between two places in India: by car from a real road route, by train or flight from reference data.",
+      inputSchema: z.object({
+        from: z.string().min(1).max(80),
+        to: z.string().min(1).max(80),
+        mode: TravelMode.describe("car (also for taxi), train or flight"),
+      }),
+      execute: ({ from, to, mode }) => getTravelTime(from, to, mode),
+    }),
     updateItinerary: tool({
       description:
         "Replace the traveller's itinerary with an updated version. Call it after describing the change; the traveller must approve it first.",

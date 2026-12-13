@@ -14,6 +14,9 @@ const changelog: ChangelogEntry[] = [
     title: "Follow-up chat, getting home and India-only places",
     changes: [
       "Chat under the itinerary: ask follow-up questions (wheelchair access, entry fees) and get answers as they stream in",
+      "Ask the chat about the weather: a real forecast for your trip dates from Open-Meteo (up to 16 days ahead)",
+      "Ask the chat how long a journey takes: real road routes from OSRM, train and flight times from our reference data",
+      "Reset button on the Travel form, and a Change itinerary button that updates the plan from your chat",
       "Ask for a change and the chat suggests one; your itinerary updates only after you click Yes, with Undo",
       "A Getting home card ends every itinerary: back to your Travelling from city",
       "Places outside India get a friendly note, with suggestions of similar places in India",
