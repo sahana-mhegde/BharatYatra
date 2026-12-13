@@ -1,5 +1,5 @@
 import Image from "next/image";
-import type { CityImages, Itinerary } from "@/lib/itinerary";
+import type { DayImages, Itinerary } from "@/lib/itinerary";
 
 const TRAVEL_ICONS: Record<string, string> = {
   car: "🚗",
@@ -24,7 +24,7 @@ export function ItineraryView({
   images = {},
 }: {
   itinerary: Itinerary;
-  images?: CityImages;
+  images?: DayImages;
 }) {
   return (
     <section aria-labelledby="trip-title" className="mt-10">
@@ -35,7 +35,7 @@ export function ItineraryView({
 
       <ol className="mt-6 grid gap-4 sm:grid-cols-2">
         {itinerary.days.map((day) => {
-          const photo = images[day.city];
+          const photo = images[String(day.day)];
           return (
             <li
               key={day.day}
@@ -73,6 +73,7 @@ export function ItineraryView({
                 <h3 className="mt-1 font-semibold text-slate-900">
                   {day.theme}
                 </h3>
+                <p className="mt-1 text-sm text-slate-600">📍 {day.landmark}</p>
 
                 {day.travel && (
                   <p className="mt-3 rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-900">

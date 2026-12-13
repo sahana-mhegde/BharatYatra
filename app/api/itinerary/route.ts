@@ -5,7 +5,7 @@ import {
   describeGeminiError,
   hasGeminiKey,
 } from "@/lib/gemini-errors";
-import { findImagesForCities } from "@/lib/day-images";
+import { findImagesForDays } from "@/lib/day-images";
 import { Itinerary, TripRequest } from "@/lib/itinerary";
 import { GEMINI_MODEL } from "@/lib/model";
 import { TRIP_PLANNER_SYSTEM_PROMPT } from "@/lib/prompts";
@@ -15,7 +15,7 @@ import { TRIP_PLANNER_SYSTEM_PROMPT } from "@/lib/prompts";
  *
  * Body: a TripRequest (see lib/itinerary.ts).
  * Reply: { itinerary, images } where itinerary is shaped like Itinerary
- * and images maps each city to a free photo (or null), or { error } with
+ * and images maps each day number to a different free photo (or null), or { error } with
  * a friendly message.
  */
 export async function POST(request: Request) {
@@ -54,7 +54,7 @@ export async function POST(request: Request) {
         .join("\n"),
     });
     // Photos are a nice extra: if the lookup fails, the plan still shows.
-    const images = await findImagesForCities(output.days.map((d) => d.city));
+    const images = await findImagesForDays(output.days);
     return Response.json({ itinerary: output, images });
   } catch (error) {
     return Response.json(

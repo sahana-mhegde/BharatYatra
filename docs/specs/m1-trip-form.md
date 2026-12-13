@@ -29,7 +29,7 @@ As a traveller planning a trip in India, I want to enter where, when and how I'm
   - Form and results: `components/trip-form.tsx`, `components/itinerary-view.tsx`
 - **Data shapes:**
   - `TripRequest` = { region, month, days (whole number, 1–7), travelers, budgetINR (> 0), interests, comments (optional, up to 500 characters) }; all but comments required
-  - `Itinerary` = { tripTitle, summary, days[]: { day, city, theme, morning, afternoon, evening, travel: { mode, from, to, hours } or null on days without travel, estCostINR }, tips[] }
+  - `Itinerary` = { tripTitle, summary, days[]: { day, city, theme, landmark, morning, afternoon, evening, travel: { mode, from, to, hours } or null on days without travel, estCostINR }, tips[] }
 - **Model call:** `POST /api/itinerary` checks the body with `TripRequest` (bad input → 400 with a friendly message), checks the key, then calls `generateText` with `Output.object({ schema: Itinerary })`, the system prompt from `lib/prompts.ts`, and the trip details. Model: `GEMINI_MODEL` from `lib/model.ts` (`gemini-3.5-flash-lite`). The prompt is the user's text plus one line: if something is still missing, make a sensible assumption and state it in tips. Errors go through `describeGeminiError`.
 
 ## 5. Tasks
@@ -41,6 +41,8 @@ As a traveller planning a trip in India, I want to enter where, when and how I'm
 - [x] 6. `POST /api/itinerary` route with structured output
 - [x] 7. Day cards and tips; "Planning your trip…" loading state and friendly error; M1 changelog entry and README folder tour
 
+- [x] 11. Each day names its main landmark; the photo shows that landmark (rated, clean photos only; no garbage, slums, accidents and similar)
+- [x] 10. A different photo of the city on each day card: landmarks (temples, museums, forts, palaces, monuments) alternating with beaches, parks and lakes
 - [x] 9. Optional Comments field (e.g. "senior needs wheelchair access"), passed to the model
 - [x] 8. Menu on the left, collapsed by default; free beach, park, garden or lake photo from Wikimedia Commons on each day card, with its credit (no photo if none is found)
 

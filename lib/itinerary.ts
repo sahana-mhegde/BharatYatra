@@ -43,6 +43,11 @@ export const Itinerary = z.object({
         day: z.number().int().describe("Day number, starting at 1"),
         city: z.string().describe("Where the traveller sleeps that night"),
         theme: z.string().describe("A few words on what the day is about"),
+        landmark: z
+          .string()
+          .describe(
+            "The day's main tourist landmark that the traveller visits, by its well-known name, e.g. Vidhana Soudha, Amber Fort, Hawa Mahal",
+          ),
         morning: z.string(),
         afternoon: z.string(),
         evening: z.string(),
@@ -75,6 +80,6 @@ export const DayImage = z.object({
 });
 export type DayImage = z.infer<typeof DayImage>;
 
-/** Photos keyed by city name; null when none was found. */
-export const CityImages = z.record(z.string(), DayImage.nullable());
-export type CityImages = z.infer<typeof CityImages>;
+/** Photos keyed by day number ("1", "2", ...); null when none was found. */
+export const DayImages = z.record(z.string(), DayImage.nullable());
+export type DayImages = z.infer<typeof DayImages>;

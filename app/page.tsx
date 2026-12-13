@@ -17,7 +17,7 @@ const changelog: ChangelogEntry[] = [
       "Gemini plans the trip as structured output, checked with a Zod schema",
       "One card per day, plus tips; costs and travel times shown as estimates",
       "Collapsible menu on the left: Home, Login, Create account, Travel form, Contact us",
-      "Free photos of beaches, parks and lakes on the day cards",
+      "Free photos of landmarks, beaches and parks on the day cards",
       "Search bar at the top (no saved itineraries yet)",
     ],
   },

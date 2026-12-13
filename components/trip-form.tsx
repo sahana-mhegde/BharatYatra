@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ItineraryView } from "@/components/itinerary-view";
-import { CityImages, Itinerary, MAX_DAYS, MONTHS, TripRequest } from "@/lib/itinerary";
+import { DayImages, Itinerary, MAX_DAYS, MONTHS, TripRequest } from "@/lib/itinerary";
 
 type Fields = Record<keyof TripRequest, string>;
 type FieldErrors = Partial<Record<keyof TripRequest, string>>;
@@ -10,7 +10,7 @@ type FieldErrors = Partial<Record<keyof TripRequest, string>>;
 type Result =
   | { status: "idle" }
   | { status: "loading" }
-  | { status: "done"; itinerary: Itinerary; images: CityImages }
+  | { status: "done"; itinerary: Itinerary; images: DayImages }
   | { status: "error"; message: string };
 
 // Pre-filled with the example from the spec, so it's quick to try.
@@ -71,7 +71,7 @@ export function TripForm() {
         });
         return;
       }
-      const images = CityImages.safeParse(data.images);
+      const images = DayImages.safeParse(data.images);
       setResult({
         status: "done",
         itinerary: itinerary.data,
