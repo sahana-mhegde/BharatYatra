@@ -71,8 +71,8 @@ As a traveller, I want every plan checked against our quality rules (realistic t
 - **Honest limitation:** Vercel may run several copies of the server, and each keeps its own count, and counts reset when a copy restarts. So the limits are approximate: good against one person or a simple bot, not a determined attacker (see "Not now").
 
 **Step caps and time limits**
-- **`maxOutputTokens` on every model call:** agents 3,000; composer 8,000; critic 1,500; chat 2,000 per step; the India check 500. (Raised from the draft's 1,500 / 4,000 / 800 / 1,200 / 300 while building: a structured answer that's cut off fails to parse, and real usage couldn't be measured that day.)
-- **`maxRetries: 1`** on agent calls: the SDK's default of 2 retries can triple the wait on a slow day.
+- **`maxOutputTokens` on every model call** (on hold, see Tasks): agents 3,000; composer 8,000; critic 1,500; chat 2,000 per step; the India check 500. (Raised from the draft's 1,500 / 4,000 / 800 / 1,200 / 300 while building: a structured answer that's cut off fails to parse, and real usage couldn't be measured that day.)
+- **Retries:** kept at the SDK's default of 2. The draft said 1, but live plans then failed on Gemini's per-minute limit, because a plan fires several calls at once.
 - **`maxDuration`:** itinerary 60 s (as today); chat 30 s; fact and health 15 s.
 - **The chat stays at 4 steps** (`isStepCount(4)`), as today.
 - **Plain constants:** all the numbers live in one small `lib/limits.ts`, so they're easy to see and change.
@@ -85,7 +85,7 @@ As a traveller, I want every plan checked against our quality rules (realistic t
 - [ ] **B.** A shared store (Upstash Redis or Vercel KV). Exact across all servers, but a new dependency and a second secret, which our project rules allow only with your OK.
 
 ## 5. Tasks
-- [x] 1. `lib/limits.ts` with all the numbers; `maxOutputTokens` and `maxRetries` on every call; `maxDuration` on every AI route → build
+- [ ] 1. `lib/limits.ts` with all the numbers; `maxOutputTokens` and `maxRetries` on every call; `maxDuration` on every AI route → build
 - [x] 2. `lib/rate-limit.ts` and the 429 replies on the four AI routes → build
 - [x] 3. Critic: code checks, `CRITIC_PROMPT`, `critic.ts` → build
 - [x] 4. Composer takes optional fixes; route runs critic → (re-compose once) → stop, with the time guard → build
@@ -99,7 +99,9 @@ As a traveller, I want every plan checked against our quality rules (realistic t
 
   Then lint, and build with no key.
 
-  Done locally: rate limits (7th plan and 7th health check get a friendly 429 with Retry-After; a form mistake doesn't count; another visitor isn't blocked) and the critic's code checks (good plan passes; wrong day count, wrong home city, unrealistic travel hours and missing prices are all caught). **On the live site after deploy:** the model review and the fix round (the laptop's Gemini key was out of quota).
+  **Answer-length caps are on hold:** they were deployed, then removed while investigating why live plans failed. The cause turned out to be the live key's Gemini quota running out after a day of testing, not the caps. They go back on once a real plan can be tested; until then task 1 stays open. Retries also stay at the SDK default of 2: with 1, plans fail on Gemini's per-minute limit.
+
+  Done locally: rate limits (7th plan and 7th health check get a friendly 429 with Retry-After; a form mistake doesn't count; another visitor isn't blocked) and the critic's code checks (good plan passes; wrong day count, wrong home city, unrealistic travel hours and missing prices are all caught). **Still to test** once Gemini's daily quota resets (both keys ran out on 13 Dec): the model review, the fix round, and the answer-length caps.
 - [x] 6. Changelog and README
 
 ## 6. Check

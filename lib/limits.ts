@@ -8,6 +8,9 @@
 /**
  * The longest answer each kind of call may give, in tokens. Generous on
  * purpose: a structured answer that's cut off fails to parse.
+ * ON HOLD (13 Dec 2026): not applied to the model calls yet. They went live
+ * on the day Gemini's quota ran out, so they couldn't be tested; switch them
+ * back on (maxOutputTokens: MAX_TOKENS.x) once a real plan can be checked.
  */
 export const MAX_TOKENS = {
   placeCheck: 500,
