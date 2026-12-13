@@ -46,7 +46,12 @@ export function countTravelers(text: string) {
 
 export const TripRequest = z
   .object({
-    region: z.string().trim().min(1, "Enter a region or cities, e.g. Rajasthan."),
+    fromCity: z
+      .string()
+      .trim()
+      .max(80, "Keep the city name under 80 characters.")
+      .optional(),
+    region: z.string().trim().min(1, "Enter where you're going, e.g. Tirupati or Rajasthan."),
     fromDate: z.string().regex(DATE, "Choose a start date."),
     toDate: z.string().regex(DATE, "Choose an end date."),
     travelers: z.string().trim().min(1, "Describe who is travelling, e.g. 2 adults, 1 senior."),
@@ -84,8 +89,9 @@ export const TripRequest = z
     if (seniorAges.length !== seniors) {
       ctx.addIssue({ code: "custom", path: ["seniorAges"], message: `Enter the age of each senior (${seniors}).` });
     }
-    if (kidAges.length !== kids) {
-      ctx.addIssue({ code: "custom", path: ["kidAges"], message: `Enter the age of each kid (${kids}).` });
+    // Kids' ages are optional; when given, there can't be more than kids.
+    if (kidAges.length > kids) {
+      ctx.addIssue({ code: "custom", path: ["kidAges"], message: `Enter at most ${kids} kids' ages.` });
     }
     if (!DATE.test(fromDate) || !DATE.test(toDate)) return;
     // One day of slack, so a visitor ahead of the server's time zone isn't rejected.
@@ -101,8 +107,30 @@ export const TripRequest = z
   });
 export type TripRequest = z.infer<typeof TripRequest>;
 
+/** Above this road distance we suggest train or flight; up to it, car or taxi. */
+export const LONG_TRIP_KM = 400;
+
+/** The transport suggestion, decided by our rule rather than by the model. */
+export function suggestedModes(distanceKm: number) {
+  return distanceKm > LONG_TRIP_KM
+    ? { modes: ["Train", "Flight"], icon: "🚆✈️" }
+    : { modes: ["Car", "Taxi"], icon: "🚗🚕" };
+}
+
 export const Itinerary = z.object({
   tripTitle: z.string().describe("Short, friendly title for the trip"),
+  gettingThere: z
+    .object({
+      from: z.string().describe("The starting city (the one given, or the nearest major city if none was)"),
+      to: z.string().describe("The first destination city"),
+      distanceKm: z.number().describe("Approximate road distance in km between the two cities"),
+      note: z
+        .string()
+        .describe(
+          "One practical tip for this journey, e.g. the airport, station or highway to use; don't restate the distance rule",
+        ),
+    })
+    .describe("The journey from the starting city to the destination, before Day 1"),
   summary: z.string().describe("Two or three sentences on the trip as a whole"),
   days: z
     .array(

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { QuickLinks } from "@/components/quick-links";
 import { SearchBar } from "@/components/search-bar";
 import { SideMenu } from "@/components/side-menu";
 import "./globals.css";
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SideMenu />
         <div className="flex min-w-0 flex-1 flex-col">
           <SearchBar />
+          <QuickLinks />
           {children}
         </div>
       </body>

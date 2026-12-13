@@ -105,12 +105,13 @@ flowchart LR
 ```
 ai-app-starter/
 ├── app/
-│   ├── page.tsx              # The home page: skyline, facts button, changelog
+│   ├── page.tsx              # The home page: slideshow, facts button, changelog
 │   ├── layout.tsx            # Shared shell: side menu, search bar, fonts
 │   ├── plan/page.tsx         # Travel form and the generated itinerary
 │   ├── search/page.tsx       # Search results: your last planned trip
-│   ├── login/, signup/       # "Coming soon" pages
+│   ├── login/, signup/       # Sign In and Create Account forms
 │   ├── contact/page.tsx      # Contact us
+│   ├── credits/page.tsx      # Photo credits for the slideshow
 │   ├── globals.css           # Tailwind CSS setup and colours
 │   └── api/
 │       ├── health/route.ts   # GET /api/health: checks your Gemini key (server only)
@@ -123,9 +124,16 @@ ai-app-starter/
 │   ├── itinerary-view.tsx    # Day cards and tips
 │   ├── last-itinerary.tsx    # Last trip from browser storage, for search
 │   ├── message-card.tsx      # Simple centred message pages
-│   ├── india-skyline.tsx     # Illustrated skyline and bunting
+│   ├── hero-slideshow.tsx    # Homepage slideshow of India's great places
+│   ├── quick-links.tsx       # Sign In · Create Account · Travel Form links
+│   ├── sign-in-form.tsx      # Sign In form (accounts coming soon)
+│   ├── create-account-form.tsx # Create Account form (accounts coming soon)
+│   ├── account-field.tsx     # Shared input box for the account forms
+│   ├── account-page.tsx      # Card layout for the account pages
 │   └── fact-button.tsx       # "Facts about India" button (runs in the browser)
 ├── lib/
+│   ├── slides.ts             # Slideshow photos and their credits
+│   ├── accounts.ts           # Zod rules for Sign In and Create Account
 │   ├── prompts.ts            # System prompt for the trip planner
 │   ├── itinerary.ts          # Zod schemas: TripRequest, Itinerary, DayImage
 │   ├── day-images.ts         # Free photos for day cards from Wikimedia Commons
@@ -136,7 +144,7 @@ ai-app-starter/
 │   ├── spec-template.md      # One-page spec: copy it for every new feature
 │   ├── specs/                # Your specs live here (README.md explains how)
 │   └── critic-checklist.md   # Review every change against this
-├── public/                   # Static files served as-is
+├── public/                   # Static files served as-is (slides/: slideshow photos)
 ├── CLAUDE.md                 # Project rules for AI coding assistants…
 ├── AGENTS.md                 # …the same rules for Codex, Cursor and others…
 ├── GEMINI.md                 # …and for Gemini CLI

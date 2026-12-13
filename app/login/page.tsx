@@ -1,12 +1,12 @@
-import { MessageCard } from "@/components/message-card";
+import { AccountPage } from "@/components/account-page";
+import { SignInForm } from "@/components/sign-in-form";
 
-export const metadata = { title: "Login · India Trip Planner" };
+export const metadata = { title: "Sign In · India Trip Planner" };
 
 export default function LoginPage() {
   return (
-    <MessageCard icon="🔑" title="Login is coming soon">
-      Accounts aren&apos;t ready yet. You can still plan a trip with the
-      Travel form, no login needed.
-    </MessageCard>
+    <AccountPage icon="🔑" title="Sign In" intro="Welcome back! Accounts are coming soon.">
+      <SignInForm />
+    </AccountPage>
   );
 }

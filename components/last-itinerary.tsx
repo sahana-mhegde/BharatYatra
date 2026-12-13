@@ -27,6 +27,7 @@ function parseSaved(raw: string | null): SavedTrip | null {
 function matches(trip: SavedTrip, query: string) {
   const text = [
     trip.request.region,
+    trip.request.fromCity ?? "",
     trip.itinerary.tripTitle,
     ...trip.itinerary.days.map((d) => `${d.city} ${d.landmark}`),
   ]
@@ -81,6 +82,7 @@ export function LastItinerary({ query }: { query: string }) {
               </h2>
             )}
             <p className="mt-4 text-sm text-slate-600">
+              {trip.request.fromCity ? `${trip.request.fromCity} → ` : ""}
               {trip.request.region} · {trip.request.fromDate} to {trip.request.toDate} · planned{" "}
               {new Date(trip.savedAt).toLocaleString()}
             </p>

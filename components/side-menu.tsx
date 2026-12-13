@@ -6,7 +6,7 @@ import { useState } from "react";
 
 const LINKS = [
   { href: "/", label: "Home", icon: "🏠" },
-  { href: "/login", label: "Login", icon: "🔑" },
+  { href: "/login", label: "Sign In", icon: "🔑" },
   { href: "/signup", label: "Create account", icon: "✨" },
   { href: "/plan", label: "Travel form", icon: "🧳" },
   { href: "/contact", label: "Contact us", icon: "✉️" },

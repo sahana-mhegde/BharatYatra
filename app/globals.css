@@ -36,3 +36,23 @@ body {
     radial-gradient(ellipse 50% 35% at 85% 30%, rgb(246 183 60 / 0.18), transparent 70%),
     radial-gradient(ellipse 80% 50% at 50% 100%, rgb(201 169 122 / 0.35), transparent 75%);
 }
+
+/* Homepage slideshow: each photo slowly zooms and drifts while it shows. */
+@keyframes ken-burns {
+  from {
+    transform: scale(1) translate(0, 0);
+  }
+  to {
+    transform: scale(1.12) translate(-1.5%, -1%);
+  }
+}
+
+.ken-burns {
+  animation: ken-burns 7s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ken-burns {
+    animation: none;
+  }
+}

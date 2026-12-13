@@ -6,7 +6,7 @@ import {
   hasGeminiKey,
 } from "@/lib/gemini-errors";
 import { findImagesForDays } from "@/lib/day-images";
-import { Itinerary, TripRequest, tripDays } from "@/lib/itinerary";
+import { Itinerary, TripRequest, countTravelers, tripDays } from "@/lib/itinerary";
 import { GEMINI_MODEL } from "@/lib/model";
 import { TRIP_PLANNER_SYSTEM_PROMPT } from "@/lib/prompts";
 
@@ -41,14 +41,21 @@ export async function POST(request: Request) {
       system: TRIP_PLANNER_SYSTEM_PROMPT,
       prompt: [
         "Plan this trip:",
-        `- Region or cities: ${trip.region}`,
+        trip.fromCity
+          ? `- Travelling from: ${trip.fromCity}`
+          : "- Travelling from: not given; assume the nearest major city and say so in tips",
+        `- Travelling to (region or cities): ${trip.region}`,
         `- Dates: ${trip.fromDate} to ${trip.toDate} (use these for the season)`,
         `- Days: ${days} (return exactly ${days} days)`,
         `- Travelers: ${trip.travelers}`,
         trip.seniorAges.length > 0
           ? `- Seniors' ages: ${trip.seniorAges.join(", ")} (plan a gentle pace)`
           : "",
-        trip.kidAges.length > 0 ? `- Kids' ages: ${trip.kidAges.join(", ")}` : "",
+        countTravelers(trip.travelers).kids > trip.kidAges.length
+          ? `- Kids' ages: ${trip.kidAges.length > 0 ? `${trip.kidAges.join(", ")}; ` : ""}not given for every kid, so plan for kids of mixed ages and say so in tips`
+          : trip.kidAges.length > 0
+            ? `- Kids' ages: ${trip.kidAges.join(", ")}`
+            : "",
         trip.budgetINR
           ? `- Budget: ₹${trip.budgetINR.toLocaleString("en-IN")} in total`
           : "- Budget: not given; plan a comfortable mid-range trip",

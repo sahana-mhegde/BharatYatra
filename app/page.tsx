@@ -1,4 +1,4 @@
-﻿import { IndiaBunting, IndiaSkyline } from "@/components/india-skyline";
+﻿import { HeroSlideshow } from "@/components/hero-slideshow";
 import { FactButton } from "@/components/fact-button";
 
 type ChangelogEntry = {
@@ -13,8 +13,12 @@ const changelog: ChangelogEntry[] = [
     milestone: "M1",
     title: "Trip form and day-by-day itinerary",
     changes: [
+      "Live slideshow of 13 places: Ram Mandir to Arunachal Pradesh; click one to plan a 4-day family trip there",
+      "Sign In and Create Account forms (accounts coming soon)",
+      "Sign In · Create Account · Travel Form links under the search bar",
       "Travel form: region, from and to dates (1–7 days), travelers with ages for seniors and kids, optional budget, interests and comments",
       "A 3-star-plus hotel near the airport, railway station or bus stand for each day",
+      "Travelling from → to, with train or flight suggested above 400 km and car or taxi below",
       "Gemini plans the trip as structured output, checked with a Zod schema",
       "One card per day, plus tips; costs and travel times shown as estimates",
       "Collapsible menu on the left: Home, Login, Create account, Travel form, Contact us",
@@ -30,7 +34,7 @@ const changelog: ChangelogEntry[] = [
       "Gemini API key kept on the server, checked by /api/health",
       "Model ID set in one place: lib/model.ts",
       "Shared project rules for AI coding assistants",
-      "Colourful illustrated skyline of Indian landmarks on the landing page",
+      "Landing page with a live slideshow of India's great places",
       "\"Facts about India\" button to check the Gemini connection",
     ],
   },
@@ -38,21 +42,18 @@ const changelog: ChangelogEntry[] = [
 
 export default function Home() {
   return (
-    <main className="bg-paper relative flex flex-1 flex-col items-center overflow-hidden pt-28 pb-16 text-slate-900">
-      {/* Bunting across the top of the page */}
-      <IndiaBunting className="pointer-events-none absolute inset-x-0 top-0 h-[clamp(60px,7.5vw,120px)] w-full" />
-
-      <header className="relative w-full max-w-3xl px-6 text-center">
-        <h1 className="bg-gradient-to-r from-orange-500 via-pink-600 to-violet-600 bg-clip-text text-5xl font-black tracking-tight text-transparent sm:text-6xl">
-          India Trip Planner
-        </h1>
-        <p className="mt-4 text-lg text-slate-700">
-          Your personal assistant to plan visits in Bharat
-        </p>
-      </header>
-
-      {/* Illustrated skyline in the middle of the page, full width */}
-      <IndiaSkyline className="pointer-events-none mt-8 h-[clamp(200px,26vw,420px)] w-full" />
+    <main className="bg-paper relative flex flex-1 flex-col items-center pb-16 text-slate-900">
+      {/* Live slideshow of India's great places, with the title on top */}
+      <HeroSlideshow>
+        <header className="max-w-3xl">
+          <h1 className="text-5xl font-black tracking-tight text-white drop-shadow-lg sm:text-6xl">
+            India Trip Planner
+          </h1>
+          <p className="mt-4 text-lg text-white/90 drop-shadow sm:text-xl">
+            Your personal assistant to plan visits in Bharat
+          </p>
+        </header>
+      </HeroSlideshow>
 
       <div className="relative w-full max-w-xl px-6 text-center">
 

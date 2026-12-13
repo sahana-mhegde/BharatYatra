@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ItineraryView } from "@/components/itinerary-view";
 import {
   DayImages,
@@ -29,6 +30,7 @@ type Result =
 
 // Every field starts empty; examples are shown as placeholders only.
 const EMPTY: Fields = {
+  fromCity: "",
   region: "",
   fromDate: "",
   toDate: "",
@@ -43,9 +45,37 @@ const noSubscribe = () => () => {};
 const inputClass =
   "mt-1 w-full rounded-lg border border-slate-900/15 bg-white px-3 py-2 text-slate-900 outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-200";
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * A family trip to `place` from a homepage photo: 4 days starting one month
+ * from today, 2 adults and 2 kids (ages optional), interests = what the
+ * place is famous for.
+ */
+function placeTrip(place: string, interests: string) {
+  const [y, m, d] = todayISO().split("-").map(Number);
+  const start = Date.UTC(y, m, d); // month is 0-based, so `m` is next month
+  const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  const fields: Fields = {
+    ...EMPTY,
+    region: place,
+    fromDate: iso(start),
+    toDate: iso(start + 3 * DAY_MS),
+    travelers: "2 adults, 2 kids",
+    interests: interests || "Sightseeing, culture, family-friendly activities",
+  };
+  const request = TripRequest.safeParse({ ...fields, seniorAges: [], kidAges: [], budgetINR: undefined });
+  return request.success ? { fields, request: request.data } : null;
+}
+
 /** The Travel form: checks the fields, asks the server, shows the plan. */
 export function TripForm() {
-  const [fields, setFields] = useState<Fields>(EMPTY);
+  // Clicking a homepage photo opens /plan?place=Hampi: fill in and plan at once.
+  const params = useSearchParams();
+  const place = params.get("place")?.trim().slice(0, 80);
+  const interests = params.get("interests")?.trim().slice(0, 200) ?? "";
+  const [auto] = useState(() => (place ? placeTrip(place, interests) : null));
+  const [fields, setFields] = useState<Fields>(auto?.fields ?? EMPTY);
   const [ages, setAges] = useState<Record<AgeField, string[]>>({ seniorAges: [], kidAges: [] });
   const [errors, setErrors] = useState<FieldErrors>({});
 
@@ -64,9 +94,10 @@ export function TripForm() {
     return Array.from({ length: ageCount[kind] }, (_, i) => {
       const value = ages[kind][i] ?? "";
       return value === "" ? undefined : Number(value);
-    });
+    }).filter((age) => kind === "seniorAges" || age !== undefined); // kids' ages are optional
   }
-  const [result, setResult] = useState<Result>({ status: "idle" });
+  const [result, setResult] = useState<Result>(auto ? { status: "loading" } : { status: "idle" });
+
 
   function update(name: keyof Fields, value: string) {
     setFields({ ...fields, [name]: value });
@@ -91,11 +122,16 @@ export function TripForm() {
     }
 
     setResult({ status: "loading" });
+    await plan(parsed.data);
+  }
+
+  /** Asks the server for the itinerary, then saves and shows it. */
+  async function plan(request: TripRequest) {
     try {
       const res = await fetch("/api/itinerary", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(parsed.data),
+        body: JSON.stringify(request),
       });
       const data = await res.json();
       const itinerary = Itinerary.safeParse(data.itinerary);
@@ -108,7 +144,7 @@ export function TripForm() {
       }
       const images = DayImages.safeParse(data.images);
       const saved: SavedTrip = {
-        request: parsed.data,
+        request,
         itinerary: itinerary.data,
         images: images.success ? images.data : {},
         savedAt: new Date().toISOString(),
@@ -127,6 +163,15 @@ export function TripForm() {
       });
     }
   }
+
+  // Plan at once when the form was filled in from a homepage photo.
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (auto && !autoStarted.current) {
+      autoStarted.current = true; // run once, even when React mounts twice in development
+      void plan(auto.request);
+    }
+  });
 
   function field(
     name: keyof Fields,
@@ -173,9 +218,8 @@ export function TripForm() {
         noValidate
         className="grid gap-4 rounded-2xl border border-slate-900/10 bg-white/85 p-6 shadow-sm sm:grid-cols-2"
       >
-        <div className="sm:col-span-2">
-          {field("region", "Region or cities", <input {...textProps("region")} placeholder="e.g. Rajasthan" />)}
-        </div>
+        {field("fromCity", "Travelling from (optional)", <input {...textProps("fromCity")} placeholder="e.g. Bengaluru" />)}
+        {field("region", "Travelling to (region or cities)", <input {...textProps("region")} placeholder="e.g. Tirupati" />)}
         {field(
           "fromDate",
           "From date",
@@ -198,7 +242,7 @@ export function TripForm() {
               <legend className="text-sm font-medium text-slate-900">
                 {kind === "seniorAges"
                   ? `Age of each senior (above ${SENIOR_MIN_AGE - 1})`
-                  : `Age of each kid (0–${KID_MAX_AGE})`}
+                  : `Age of each kid (0–${KID_MAX_AGE}, optional)`}
               </legend>
               <div className="mt-1 flex flex-wrap gap-3">
                 {Array.from({ length: ageCount[kind] }, (_, i) => {

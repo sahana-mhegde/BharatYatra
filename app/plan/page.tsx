@@ -1,4 +1,5 @@
-import { TripForm } from "@/components/trip-form";
+import { Suspense } from "react";
+import { PlanForm } from "@/components/plan-form";
 
 export const metadata = { title: "Travel form · India Trip Planner" };
 
@@ -13,7 +14,10 @@ export default function PlanPage() {
           Tell us about your trip and get a day-by-day plan. Costs and travel
           times are estimates.
         </p>
-        <TripForm />
+        {/* The form reads ?place= from the address and starts fresh on each visit */}
+        <Suspense fallback={<p className="text-slate-600">Loading the form…</p>}>
+          <PlanForm />
+        </Suspense>
       </div>
     </main>
   );

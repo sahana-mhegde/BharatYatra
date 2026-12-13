@@ -1,12 +1,12 @@
-import { MessageCard } from "@/components/message-card";
+import { AccountPage } from "@/components/account-page";
+import { CreateAccountForm } from "@/components/create-account-form";
 
-export const metadata = { title: "Create account · India Trip Planner" };
+export const metadata = { title: "Create Account · India Trip Planner" };
 
 export default function SignupPage() {
   return (
-    <MessageCard icon="✨" title="Creating an account is coming soon">
-      We&apos;re still building accounts. Meanwhile, the Travel form works
-      without one.
-    </MessageCard>
+    <AccountPage icon="✨" title="Create Account" intro="Plan and keep your Bharat trips. Accounts are coming soon.">
+      <CreateAccountForm />
+    </AccountPage>
   );
 }

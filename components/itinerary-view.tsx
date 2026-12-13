@@ -1,5 +1,5 @@
 import Image from "next/image";
-import type { DayImages, Itinerary } from "@/lib/itinerary";
+import { type DayImages, type Itinerary, LONG_TRIP_KM, suggestedModes } from "@/lib/itinerary";
 
 const TRAVEL_ICONS: Record<string, string> = {
   car: "🚗",
@@ -36,7 +36,8 @@ export function ItineraryView({
       <h2 id="trip-title" className="text-2xl font-bold text-slate-900">
         {itinerary.tripTitle}
       </h2>
-      <p className="mt-2 text-slate-700">{itinerary.summary}</p>
+      <GettingThere journey={itinerary.gettingThere} />
+      <p className="mt-4 text-slate-700">{itinerary.summary}</p>
 
       <ol className="mt-6 grid gap-4 sm:grid-cols-2">
         {itinerary.days.map((day) => {
@@ -139,5 +140,35 @@ export function ItineraryView({
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * First thing in the itinerary: how to get from the starting city to the
+ * destination. The mode follows our 400 km rule (lib/itinerary.ts); the
+ * distance and note are the model's estimates.
+ */
+function GettingThere({ journey }: { journey: Itinerary["gettingThere"] }) {
+  const { modes, icon } = suggestedModes(journey.distanceKm);
+  const km = Math.round(journey.distanceKm).toLocaleString("en-IN");
+  return (
+    <div className="mt-4 rounded-2xl border border-sky-200 bg-sky-50/90 p-5">
+      <p className="text-xs font-semibold uppercase tracking-widest text-sky-800">
+        Getting there
+      </p>
+      <p className="mt-1 text-lg font-semibold text-slate-900">
+        {journey.from} → {journey.to}
+      </p>
+      <p className="mt-1 text-slate-800">
+        <span aria-hidden="true">{icon} </span>
+        Suggested: <strong>{modes.join(" or ")}</strong> · about {km} km by road (estimate)
+      </p>
+      <p className="mt-1 text-sm text-slate-600">
+        {journey.distanceKm > LONG_TRIP_KM
+          ? `More than ${LONG_TRIP_KM} km, so a train or flight saves a long day on the road.`
+          : `${LONG_TRIP_KM} km or less, so a car or taxi is easiest.`}{" "}
+        {journey.note}
+      </p>
+    </div>
   );
 }
