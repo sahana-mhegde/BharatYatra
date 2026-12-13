@@ -39,6 +39,7 @@ export function countTravelers(text: string) {
     return Math.min(total, 20);
   }
   return {
+    adults: count(/(?:(\d+)\s*)?\b(?:adult|grown-up|person|people)/gi),
     seniors: count(/(?:(\d+)\s*)?\b(?:senior|elder|grandparent)/gi),
     kids: count(/(?:(\d+)\s*)?\b(?:kid|child|children|infant|baby|babies|toddler)/gi),
   };
@@ -171,11 +172,18 @@ export const Itinerary = z.object({
             estPerNightINR: z
               .string()
               .describe("Estimated range for one room per night in INR, e.g. ₹4,000–6,000"),
+            // Optional so trips saved before the Trip budget still load; the prompt asks for them.
+            perNightMinINR: z.number().optional().describe("The bottom of estPerNightINR as a plain number, e.g. 4000. Always fill it."),
+            perNightMaxINR: z.number().optional().describe("The top of estPerNightINR as a plain number, e.g. 6000. Always fill it."),
           })
           .describe("Where to stay that night: 3 stars or more (2 or 3 for budget-friendly), close to the airport, railway station or bus stand"),
         estCostINR: z
           .string()
-          .describe("Estimated cost range for the day in INR, e.g. ₹8,000–12,000"),
+          .describe(
+            "Estimated spend for the whole group that day on food, entry fees and local transport, as a range in INR, e.g. ₹3,000–5,000. Not the hotel and not journeys between cities: those are counted separately.",
+          ),
+        costMinINR: z.number().optional().describe("The bottom of estCostINR as a plain number. Always fill it."),
+        costMaxINR: z.number().optional().describe("The top of estCostINR as a plain number. Always fill it."),
       }),
     )
     .describe("One entry per day, in order"),
@@ -192,6 +200,47 @@ export type Itinerary = z.infer<typeof Itinerary>;
  */
 export const ShownItinerary = Itinerary.extend({ gettingHome: Journey.optional() });
 export type ShownItinerary = z.infer<typeof ShownItinerary>;
+
+/** A cost range in rupees. */
+const INRRange = z.object({ min: z.number(), max: z.number() });
+
+/**
+ * The Trip budget card: worked out in code (lib/trip-budget.ts) from the
+ * itinerary's numbers and data/india-fares.json. Every amount is an estimate.
+ */
+export const TripBudget = z.object({
+  travellers: z.number(),
+  rooms: z.number(),
+  hotels: z.array(
+    z.object({ city: z.string(), name: z.string(), nights: z.number(), perNight: INRRange.nullable(), total: INRRange.nullable() }),
+  ),
+  journeys: z.array(
+    z.object({
+      label: z.string(),
+      from: z.string(),
+      to: z.string(),
+      distanceKm: z.number().nullable(),
+      /** The fare counted in the total. */
+      chosen: z.object({ mode: z.enum(["car", "train", "flight"]), unit: z.enum(["vehicle", "person"]), units: z.number(), perUnit: INRRange, total: INRRange }).nullable(),
+      /** For long journeys: the other option, to compare (train vs flight). */
+      other: z.object({ mode: z.enum(["car", "train", "flight"]), unit: z.enum(["vehicle", "person"]), units: z.number(), perUnit: INRRange, total: INRRange }).nullable(),
+    }),
+  ),
+  daily: INRRange,
+  total: INRRange,
+  perPerson: INRRange,
+  /** For long journeys: "train" unless the traveller asked for flights. */
+  longMode: z.enum(["train", "flight"]),
+  /** The same trip with the other long-distance mode, when there's a long journey. */
+  otherTotal: INRRange.nullable(),
+  vsBudget: z
+    .object({ budget: z.number(), verdict: z.enum(["within", "close", "over"]) })
+    .nullable(),
+  assumptions: z.array(z.string()),
+  /** False when some hotel, day or journey had no number: the total leaves it out. */
+  complete: z.boolean(),
+});
+export type TripBudget = z.infer<typeof TripBudget>;
 
 /** Limits for the follow-up chat (POST /api/chat). */
 export const MAX_CHAT_MESSAGES = 20;
@@ -231,11 +280,27 @@ export const DayWeather = z.object({
 });
 export type DayWeather = z.infer<typeof DayWeather>;
 
+/** A month's usual weather in a region (data/india-seasons.json). */
+export const Condition = z.enum(["hot", "pleasant", "cold", "monsoon", "mixed"]);
+export type Condition = z.infer<typeof Condition>;
+
+/** Beyond the forecast window: the usual condition for that month, from data/india-seasons.json. */
+export const TypicalWeather = z.object({
+  typical: Condition,
+  month: z.string(),
+});
+export type TypicalWeather = z.infer<typeof TypicalWeather>;
+
 /**
- * Forecasts keyed by day number ("1", "2", ...): a forecast, "notYet" when
- * the day is beyond the forecast window, or null when it couldn't be fetched.
+ * Weather keyed by day number ("1", "2", ...): a forecast; the typical
+ * weather when the day is beyond the forecast window; "notYet" when it is
+ * beyond the window and the city has no season data; or null when it
+ * couldn't be fetched.
  */
-export const DayWeatherMap = z.record(z.string(), z.union([DayWeather, z.literal("notYet"), z.null()]));
+export const DayWeatherMap = z.record(
+  z.string(),
+  z.union([DayWeather, TypicalWeather, z.literal("notYet"), z.null()]),
+);
 export type DayWeatherMap = z.infer<typeof DayWeatherMap>;
 
 /** ok: some days have a forecast; tooFar: the trip starts beyond the window; none: nothing fetched. */
@@ -251,6 +316,8 @@ export const SavedTrip = z.object({
   weather: DayWeatherMap.optional(),
   weatherStatus: WeatherStatus.optional(),
   weatherFetchedAt: z.string().optional(),
+  // Optional: trips saved before the Trip budget still load.
+  budget: TripBudget.nullable().optional(),
   savedAt: z.string(),
 });
 export type SavedTrip = z.infer<typeof SavedTrip>;

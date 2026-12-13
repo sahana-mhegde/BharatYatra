@@ -93,6 +93,7 @@ export function LastItinerary({ query }: { query: string }) {
                 weather={trip.weather}
                 weatherStatus={trip.weatherStatus}
                 forecastAsOf={trip.weatherFetchedAt}
+                budget={trip.budget}
               />
             </div>
           </>

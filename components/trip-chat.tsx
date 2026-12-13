@@ -12,15 +12,17 @@ import {
   DayImages,
   DayWeatherMap,
   Itinerary,
+  TripBudget,
   MAX_CHAT_CHARS,
   MAX_CHAT_MESSAGES,
   type TripRequest,
 } from "@/lib/itinerary";
 // Types only: nothing from these server modules reaches the browser.
+import type { Conversion } from "@/lib/currency";
 import type { TravelMode, TravelTimeResult } from "@/lib/travel-times";
 import type { WeatherResult } from "@/lib/weather";
 
-// The chat's one tool, as the browser sees it (see app/api/chat/route.ts).
+// The chat's tools, as the browser sees them (see app/api/chat/route.ts).
 type ChatMessage = UIMessage<
   never,
   never,
@@ -29,10 +31,12 @@ type ChatMessage = UIMessage<
       input: { changed: boolean; changes: string; itinerary: Itinerary };
       output:
         | { changed: false }
-        | { changed: true; itinerary: Itinerary; images: DayImages; weather: DayWeatherMap };
+        | { changed: true; itinerary: Itinerary; images: DayImages; weather: DayWeatherMap; budget: TripBudget | null };
     };
     getWeather: { input: { city: string }; output: WeatherResult };
     getTravelTime: { input: { from: string; to: string; mode: TravelMode }; output: TravelTimeResult };
+    convertCurrency: { input: { amount: number; from: string; to: string }; output: Conversion };
+    estimateTripCost: { input: { longMode: "train" | "flight" }; output: TripBudget };
   }
 >;
 
@@ -43,6 +47,7 @@ const UpdateOutput = z.object({
   itinerary: Itinerary,
   images: DayImages,
   weather: DayWeatherMap.catch({}),
+  budget: TripBudget.nullable().catch(null),
 });
 
 /**
@@ -78,15 +83,22 @@ export function TripChat({
   onUpdate,
   canUndo,
   onUndo,
+  currency,
+  onCurrencyChange,
 }: {
   trip: TripRequest;
   itinerary: Itinerary;
-  onUpdate: (itinerary: Itinerary, images: DayImages, weather: DayWeatherMap) => void;
+  onUpdate: (itinerary: Itinerary, images: DayImages, weather: DayWeatherMap, budget: TripBudget | null) => void;
   canUndo: boolean;
   onUndo: () => void;
+  /** "Show costs in": kept by the Travel form, so the Trip budget card can use it too. */
+  currency: string;
+  onCurrencyChange: (currency: string) => void;
 }) {
-  // Every request sends the trip and the itinerary that's on screen now.
-  const body = { trip, itinerary };
+  const currencies = useCurrencies();
+
+  // Every request sends the trip, the itinerary that's on screen now, and the currency.
+  const body = { trip, itinerary, currency };
 
   const applied = useRef(new Set<string>());
   const [lastUpdateId, setLastUpdateId] = useState<string | null>(null);
@@ -102,7 +114,7 @@ export function TripChat({
           applied.current.add(part.toolCallId);
           const update = UpdateOutput.safeParse(part.output);
           if (update.success) {
-            onUpdate(update.data.itinerary, update.data.images, update.data.weather);
+            onUpdate(update.data.itinerary, update.data.images, update.data.weather, update.data.budget);
             setLastUpdateId(part.toolCallId);
           }
         }
@@ -152,9 +164,28 @@ export function TripChat({
       aria-labelledby="trip-chat-title"
       className="mt-8 rounded-2xl border border-slate-900/10 bg-white/90 p-5 shadow-sm lg:mt-0 lg:flex lg:max-h-[calc(100vh-2rem)] lg:flex-col"
     >
-      <h2 id="trip-chat-title" className="text-lg font-bold text-slate-900">
-        💬 Ask about your trip
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="trip-chat-title" className="text-lg font-bold text-slate-900">
+          💬 Ask about your trip
+        </h2>
+        <label className="flex items-center gap-1.5 text-xs text-slate-600">
+          Show costs in
+          <select
+            value={currency}
+            onChange={(e) => onCurrencyChange(e.target.value)}
+            className="max-w-[9rem] rounded-full border border-slate-900/15 bg-white px-2 py-1 text-xs text-slate-900 outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-200"
+          >
+            <option value="INR">₹ INR</option>
+            {Object.entries(currencies)
+              .filter(([code]) => code !== "INR")
+              .map(([code, name]) => (
+                <option key={code} value={code}>
+                  {code} · {name}
+                </option>
+              ))}
+          </select>
+        </label>
+      </div>
 
       <div ref={listRef} aria-live="polite" className="mt-4 max-h-[28rem] space-y-3 overflow-y-auto pr-1 lg:max-h-none lg:min-h-0 lg:flex-1">
         {/* Written here, not by the model: no call needed to say hello. */}
@@ -196,6 +227,23 @@ export function TripChat({
               if (part.state === "output-error")
                 return <Note key={key}>⚠️ Couldn&apos;t get the travel time.</Note>;
               return null; // unknown, notFound: the answer explains
+            }
+            if (part.type === "tool-convertCurrency") {
+              if (part.state === "input-streaming" || part.state === "input-available")
+                return <Note key={key}>💱 Checking the exchange rate…</Note>;
+              if (part.state === "output-available" && part.output.status === "ok")
+                return <CurrencyCard key={key} conversion={part.output} />;
+              if (part.state === "output-error")
+                return <Note key={key}>⚠️ Couldn&apos;t get the exchange rate.</Note>;
+              return null; // unsupported, unavailable: the answer explains
+            }
+            if (part.type === "tool-estimateTripCost") {
+              if (part.state === "input-streaming" || part.state === "input-available")
+                return <Note key={key}>💰 Adding up the trip cost…</Note>;
+              if (part.state === "output-available") return <CostCard key={key} budget={part.output} />;
+              if (part.state === "output-error")
+                return <Note key={key}>⚠️ Couldn&apos;t add up the trip cost.</Note>;
+              return null;
             }
             if (part.type !== "tool-updateItinerary") return null;
             switch (part.state) {
@@ -342,6 +390,27 @@ export function TripChat({
   );
 }
 
+/** Currencies the rate service supports, from /api/currencies; empty until loaded or if it fails. */
+function useCurrencies() {
+  const [currencies, setCurrencies] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let live = true;
+    fetch("/api/currencies")
+      .then((res) => res.json())
+      .then((data) => {
+        const list = z.object({ currencies: z.record(z.string(), z.string()).nullable() }).safeParse(data);
+        if (live && list.success && list.data.currencies) setCurrencies(list.data.currencies);
+      })
+      .catch(() => {
+        // Offline or service down: the picker offers only ₹ INR.
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
+  return currencies;
+}
+
 function Bubble({ from, children }: { from: "you" | "planner"; children: React.ReactNode }) {
   return (
     <div className={from === "you" ? "flex justify-end" : "flex justify-start"}>
@@ -420,6 +489,56 @@ function TravelCard({ travel }: { travel: Extract<TravelTimeResult, { status: "o
       <p className="mt-1 text-[11px] text-slate-500">
         Source: {travel.source === "osrm" ? "Road route (OSRM)" : "Reference data"} · estimate
       </p>
+    </div>
+  );
+}
+
+const SYMBOLS: Record<string, string> = { INR: "₹", USD: "$", EUR: "€", GBP: "£" };
+
+/** ₹25,000 / $270 / €0.85 / SGD 350: a symbol for common currencies, else the code. */
+function money(code: string, value: number) {
+  const digits = value < 10 && !Number.isInteger(value) ? 2 : 0;
+  const n = value.toLocaleString(code === "INR" ? "en-IN" : "en-US", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+  return SYMBOLS[code] ? `${SYMBOLS[code]}${n}` : `${code} ${n}`;
+}
+
+/** The rate service's numbers, shown as they came: the model never retypes them. */
+function CurrencyCard({ conversion }: { conversion: Extract<Conversion, { status: "ok" }> }) {
+  return (
+    <div className="rounded-xl border border-violet-200 bg-violet-50 p-3 text-sm text-slate-800">
+      <p className="font-semibold">
+        💱 {money(conversion.from, conversion.amount)} ≈ {money(conversion.to, conversion.converted)}
+      </p>
+      <p className="mt-1 text-[11px] text-slate-500">
+        Rate of {shortDate(conversion.rateDate)} (European Central Bank, via Frankfurter) · estimate
+      </p>
+    </div>
+  );
+}
+
+/** The chat's short version of the Trip budget: the code's numbers, never retyped by the model. */
+function CostCard({ budget }: { budget: TripBudget }) {
+  const range = (r: { min: number; max: number }) => `${money("INR", r.min)}–${r.max.toLocaleString("en-IN")}`;
+  const long = budget.journeys.some((j) => j.other);
+  return (
+    <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-slate-800">
+      <p className="font-semibold">
+        💰 Trip total{long ? (budget.longMode === "train" ? " by train" : " by flight") : ""}: {range(budget.total)}
+      </p>
+      <p className="mt-1">
+        {budget.travellers} traveller{budget.travellers === 1 ? "" : "s"} · about {range(budget.perPerson)} per person
+      </p>
+      {budget.vsBudget && (
+        <p className="mt-1">
+          {budget.vsBudget.verdict === "within" ? "✅ Within" : budget.vsBudget.verdict === "close" ? "⚠️ Close to" : "❌ Over"}{" "}
+          your budget of {money("INR", budget.vsBudget.budget)}
+        </p>
+      )}
+      {!budget.complete && <p className="mt-1 text-xs text-amber-800">Some prices are missing, so this is incomplete.</p>}
+      <p className="mt-1 text-[11px] text-slate-500">Typical prices from our reference data · estimate</p>
     </div>
   );
 }

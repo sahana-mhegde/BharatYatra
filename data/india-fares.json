@@ -1,0 +1,23 @@
+{
+  "status": "draft – please verify",
+  "about": "Typical one-way fares in India, in rupees, used to estimate a trip's journeys. Not live prices: real fares change with season, demand and how early you book.",
+  "car": {
+    "what": "Outstation taxi or car with driver (sedan), one way, per vehicle",
+    "perKmINR": { "min": 14, "max": 20 },
+    "driverAllowancePerJourneyINR": { "min": 300, "max": 500 },
+    "seatsPerVehicle": 4
+  },
+  "train": {
+    "what": "AC 3-tier (3AC) sleeper, one way, per person",
+    "perKmINR": { "min": 1.3, "max": 2.2 },
+    "minimumINR": 300
+  },
+  "flight": {
+    "what": "Economy, one way, per person, booked a few weeks ahead",
+    "bands": [
+      { "upToKm": 800, "fareINR": { "min": 3500, "max": 7000 } },
+      { "upToKm": 1500, "fareINR": { "min": 4500, "max": 9000 } },
+      { "upToKm": null, "fareINR": { "min": 5500, "max": 12000 } }
+    ]
+  }
+}

@@ -17,9 +17,15 @@ export function hasGeminiKey() {
  * request details.
  */
 export function describeGeminiError(error: unknown) {
+  // After its retries, the AI SDK wraps the last error (e.g. a 429) in a
+  // RetryError, so look inside it for the status code.
+  const inner =
+    typeof error === "object" && error !== null && "lastError" in error
+      ? (error as { lastError?: unknown }).lastError
+      : error;
   const status =
-    typeof error === "object" && error !== null && "statusCode" in error
-      ? Number((error as { statusCode?: number }).statusCode)
+    typeof inner === "object" && inner !== null && "statusCode" in inner
+      ? Number((inner as { statusCode?: number }).statusCode)
       : undefined;
 
   if (status === 400 || status === 401 || status === 403) {

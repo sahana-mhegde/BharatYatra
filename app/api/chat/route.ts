@@ -8,8 +8,10 @@ import {
   type UIMessage,
 } from "ai";
 import { z } from "zod";
+import { CurrencyCode, convertCurrency, supportedCurrencies } from "@/lib/currency";
 import { findImagesForDays } from "@/lib/day-images";
 import { TravelMode, getTravelTime } from "@/lib/travel-times";
+import { tripBudget } from "@/lib/trip-budget";
 import { forecastForDays, getTripWeather } from "@/lib/weather";
 import {
   MISSING_KEY_MESSAGE,
@@ -37,6 +39,8 @@ const ChatRequest = z.object({
   // "change": the traveller clicked "Change itinerary", which counts as their yes.
   mode: z.enum(["chat", "change"]).default("chat"),
   itinerary: Itinerary,
+  // The chat's "Show costs in" picker; INR means no conversion.
+  currency: CurrencyCode.default("INR"),
 });
 
 export async function POST(request: Request) {
@@ -49,6 +53,9 @@ export async function POST(request: Request) {
     );
   }
   const { trip, itinerary, mode } = parsed.data;
+  // Only a currency the rate service supports (if the list can't be fetched, the tool reports it).
+  const list = parsed.data.currency === "INR" ? null : await supportedCurrencies();
+  const currency = list && !(parsed.data.currency in list) ? "INR" : parsed.data.currency;
   // A real 7-day plan is well under this; a bigger one would only run up the bill.
   if (JSON.stringify(itinerary).length > MAX_ITINERARY_CHARS) {
     return Response.json({ error: "This itinerary is too long to chat about." }, { status: 413 });
@@ -81,6 +88,9 @@ export async function POST(request: Request) {
     system: [
       TRIP_CHAT_SYSTEM_PROMPT,
       mode === "change" ? `\n${CHANGE_ITINERARY_PROMPT}` : "",
+      currency === "INR"
+        ? ""
+        : `\nThe traveller wants costs in ${currency} as well as ₹. Whenever you mention a cost, call convertCurrency to ${currency} (unless they name another currency) and give both.`,
       "",
       `The traveller's request: ${JSON.stringify(trip)}`,
       `The current itinerary: ${JSON.stringify(itinerary)}`,
@@ -128,6 +138,26 @@ function chatTools(trip: TripRequest, current: Itinerary, needsApproval: boolean
       }),
       execute: ({ from, to, mode }) => getTravelTime(from, to, mode),
     }),
+    convertCurrency: tool({
+      description:
+        "Convert an amount between currencies with the European Central Bank's daily reference rate (from Frankfurter). The result is an estimate, with the rate's date.",
+      inputSchema: z.object({
+        amount: z.number().positive().max(1e9).describe("The amount to convert, e.g. 25000"),
+        from: CurrencyCode.describe("3-letter code of the amount's currency, usually INR"),
+        to: CurrencyCode.describe("3-letter code to convert to, e.g. USD, EUR, GBP"),
+      }),
+      execute: ({ amount, from, to }) => convertCurrency(amount, from, to),
+    }),
+    estimateTripCost: tool({
+      description:
+        "The estimated cost of the whole trip, added up in code: hotels × rooms × nights, journeys (car or taxi up to 400 km; train or flight beyond, from reference fares) and daily spending. Same numbers as the Trip budget card.",
+      inputSchema: z.object({
+        longMode: z
+          .enum(["train", "flight"])
+          .describe("How to travel journeys over 400 km: train (default) or flight"),
+      }),
+      execute: ({ longMode }) => tripBudget(trip, current, longMode),
+    }),
     updateItinerary: tool({
       description:
         "Replace the traveller's itinerary with an updated version. Call it after describing the change; the traveller must approve it first.",
@@ -156,11 +186,12 @@ function chatTools(trip: TripRequest, current: Itinerary, needsApproval: boolean
         const movedDays = itinerary.days.filter(
           (d) => current.days.find((c) => c.day === d.day)?.city !== d.city,
         );
-        const [images, { weather }] = await Promise.all([
+        const [images, { weather }, budget] = await Promise.all([
           changedDays.length > 0 ? findImagesForDays(changedDays) : {},
           movedDays.length > 0 ? forecastForDays(movedDays, trip.fromDate) : { weather: {} },
+          tripBudget(trip, itinerary).catch(() => null),
         ]);
-        return { changed: true as const, itinerary, images, weather };
+        return { changed: true as const, itinerary, images, weather, budget };
       },
       // The model only needs to know it worked, not the whole plan again.
       toModelOutput: ({ output }) => ({

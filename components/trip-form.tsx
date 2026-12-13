@@ -9,6 +9,7 @@ import {
   DayImages,
   DayWeatherMap,
   Itinerary,
+  TripBudget,
   WeatherStatus,
   MAX_DAYS,
   SAVED_TRIP_KEY,
@@ -37,6 +38,7 @@ type Result =
       weather: DayWeatherMap;
       weatherStatus: WeatherStatus;
       weatherFetchedAt: string;
+      budget: TripBudget | null;
     }
   | { status: "error"; message: string }
   // "Travelling to" is outside India; suggestions show after a click.
@@ -176,6 +178,7 @@ export function TripForm() {
       const images = DayImages.safeParse(data.images);
       const weather = DayWeatherMap.safeParse(data.weather);
       const weatherStatus = WeatherStatus.safeParse(data.weatherStatus);
+      const budget = TripBudget.safeParse(data.budget);
       const done = {
         status: "done",
         request,
@@ -184,6 +187,7 @@ export function TripForm() {
         weather: weather.success ? weather.data : {},
         weatherStatus: weatherStatus.success ? weatherStatus.data : "none",
         weatherFetchedAt: new Date().toISOString(),
+        budget: budget.success ? budget.data : null,
       } as const;
       save(done);
       setPlanId((id) => id + 1); // a new plan starts a new, empty chat
@@ -206,6 +210,7 @@ export function TripForm() {
       weather: trip.weather,
       weatherStatus: trip.weatherStatus,
       weatherFetchedAt: trip.weatherFetchedAt,
+      budget: trip.budget,
       savedAt: new Date().toISOString(),
     };
     try {
@@ -218,9 +223,11 @@ export function TripForm() {
   // The chat can change the itinerary (after the traveller says Yes);
   // the version before the last change is kept for one Undo.
   const [planId, setPlanId] = useState(0);
+  // The chat's "Show costs in" currency; the Trip budget card uses it too.
+  const [currency, setCurrency] = useState("INR");
   const [previous, setPrevious] = useState<Extract<Result, { status: "done" }> | null>(null);
 
-  function applyUpdate(itinerary: Itinerary, newImages: DayImages, newWeather: DayWeatherMap) {
+  function applyUpdate(itinerary: Itinerary, newImages: DayImages, newWeather: DayWeatherMap, budget: TripBudget | null) {
     if (result.status !== "done") return;
     // Days whose landmark changed get new photos, and days whose city
     // changed get a new forecast; the rest keep theirs.
@@ -229,6 +236,8 @@ export function TripForm() {
       itinerary,
       images: { ...result.images, ...newImages },
       weather: { ...result.weather, ...newWeather },
+      // Keep the old budget only if the new one couldn't be worked out.
+      budget: budget ?? result.budget,
     };
     setPrevious(result);
     setResult(next);
@@ -475,6 +484,8 @@ export function TripForm() {
               weather={result.weather}
               weatherStatus={result.weatherStatus}
               oneColumn
+              budget={result.budget}
+              currency={currency}
             />
           )}
         </div>
@@ -490,6 +501,8 @@ export function TripForm() {
             onUpdate={applyUpdate}
             canUndo={previous !== null}
             onUndo={undo}
+            currency={currency}
+            onCurrencyChange={setCurrency}
           />
         ) : (
           // Only on wide screens: on a phone it would just sit under the form.

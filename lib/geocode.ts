@@ -32,6 +32,11 @@ const GEOCODE_NAMES: Record<string, string> = {
   alleppey: "Alappuzha",
   pondicherry: "Puducherry",
   pondy: "Puducherry",
+  // A plain "Goa" or "Panaji" search finds villages elsewhere; "Panjim" is the capital.
+  goa: "Panjim",
+  panaji: "Panjim",
+  "north goa": "Mapusa",
+  "south goa": "Margao",
 };
 
 /**

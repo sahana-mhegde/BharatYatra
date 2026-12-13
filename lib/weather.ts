@@ -2,6 +2,7 @@
  * Daily forecast for a trip, from Open-Meteo (free, no key needed).
  * Server-only. The 16-day limit is decided here, not by the model.
  */
+import { typicalFor } from "@/lib/seasons";
 import { z } from "zod";
 import { TIMEOUT_MS, type Place, geocodeCity } from "@/lib/geocode";
 import type { DayWeather, DayWeatherMap, WeatherStatus } from "@/lib/itinerary";
@@ -107,14 +108,28 @@ export async function forecastForDays(
 ): Promise<{ weather: DayWeatherMap; weatherStatus: WeatherStatus }> {
   const today = todayInIndia();
   const last = lastForecastDay();
-  if (fromDate > last) return { weather: {}, weatherStatus: "tooFar" };
+  // Beyond the window: the usual weather for that month, or "notYet" if the
+  // city isn't in our season data (we show nothing rather than guess).
+  const typical = (city: string, date: string): DayWeatherMap[string] => {
+    const t = typicalFor(city, date);
+    return t ? { typical: t.condition, month: t.month } : "notYet";
+  };
+  if (fromDate > last) {
+    const weather: DayWeatherMap = {};
+    for (const d of days) {
+      const t = typical(d.city, addDays(fromDate, d.day - 1));
+      // No season data: leave the day out, so its card shows no weather line.
+      if (t !== "notYet") weather[String(d.day)] = t;
+    }
+    return { weather, weatherStatus: "tooFar" };
+  }
 
   const weather: DayWeatherMap = {};
   // Keyed by lower-case name, so "Hampi" and "hampi" share one lookup.
   const byCity = new Map<string, { name: string; days: { day: number; date: string }[] }>();
   for (const d of days) {
     const date = addDays(fromDate, d.day - 1);
-    if (date > last) weather[String(d.day)] = "notYet";
+    if (date > last) weather[String(d.day)] = typical(d.city, date);
     else if (date < today) weather[String(d.day)] = null;
     else {
       const key = d.city.trim().toLowerCase();
@@ -139,6 +154,6 @@ export async function forecastForDays(
     }),
   );
 
-  const anyForecast = Object.values(weather).some((w) => w !== null && w !== "notYet");
+  const anyForecast = Object.values(weather).some((w) => w !== null && typeof w === "object" && "date" in w);
   return { weather, weatherStatus: anyForecast ? "ok" : "none" };
 }

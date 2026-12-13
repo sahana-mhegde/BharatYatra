@@ -50,3 +50,5 @@ Every feature starts from a one-page spec in `docs/specs/` (copied from `docs/sp
 - `POST /api/fact`: asks Gemini for a short fact about India (used by the home page's "Facts about India" button)
 - `POST /api/itinerary`: plans a trip from the Travel form (places outside India get suggestions instead)
 - `POST /api/chat`: streams follow-up answers about a planned trip; itinerary changes need the traveller's Yes
+- `GET /api/currencies`: currencies the chat's "Show costs in" picker offers (from Frankfurter, no key)
+- `GET /api/rate?to=USD`: today's rupee rate for the Trip budget card (estimate)

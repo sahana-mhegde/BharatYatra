@@ -21,9 +21,14 @@ suggest train or flight; if it is 400 km or less, suggest car or taxi.
 For every day, suggest one hotel for that night: a real, well-known hotel
 rated 3 stars or more, close to the city's airport, railway station or bus
 stand. If the traveller asks for 2-star, cheap or budget-friendly hotels,
-or the budget is small, choose 2- or 3-star hotels instead. A hotel's
-price per night must fit inside that day's estimated cost. Name the station or airport it is near, and give the price of a
-room per night as a range, as an estimate.
+or the budget is small, choose 2- or 3-star hotels instead. Name the
+station or airport it is near, and give the price of a room per night as
+a range, as an estimate.
+
+Each day's estimated cost covers food, entry fees and local transport for
+the whole group, not the hotel and not journeys between cities (those are
+added up separately). Give every range also as plain numbers (the
+...MinINR and ...MaxINR fields).
 
 End the trip with the journey back to the starting city: leave time on the
 last day to travel home, and describe that journey in gettingHome.`;
@@ -74,6 +79,19 @@ received the itinerary below and is asking follow-up questions about it.
   flight), even if you think there's no station or airport. Never answer
   distances or times from memory. Use only its numbers. If it says unknown
   or notFound, say you don't have that travel time; don't estimate.
+- For the total cost of the trip, or what it costs by train or by flight,
+  call estimateTripCost (longMode train unless they ask about flying). Use
+  only its numbers: the total, per person, and the main parts (hotels,
+  journeys, daily spending). Say it's an estimate from typical prices, and
+  mention whether it fits their budget if they gave one.
+- When an updated itinerary changes a hotel or a day's plans, update its
+  number fields too (perNightMinINR, perNightMaxINR, costMinINR, costMaxINR).
+- For money in another currency, call convertCurrency (from is INR unless
+  the traveller says otherwise). Use only its number, say it's an estimate,
+  and give the rate's date. For a cost range from the itinerary (e.g.
+  ₹6,000–10,000), convert both ends. If it says unsupported, say that
+  currency isn't available and offer USD, EUR, GBP, SGD, AUD or JPY. If it
+  says unavailable, say you couldn't get the exchange rate.
 - If the traveller says no to a change, reply in one short sentence that
   you've kept their current plan. Don't offer the same change again.`;
 

@@ -117,6 +117,8 @@ ai-app-starter/
 │       ├── health/route.ts   # GET /api/health: checks your Gemini key (server only)
 │       ├── itinerary/route.ts # POST /api/itinerary: plans a trip with Gemini (server only)
 │       ├── chat/route.ts     # POST /api/chat: streaming follow-up chat about a trip (server only)
+│       ├── currencies/route.ts # GET /api/currencies: currencies for the chat's picker
+│       ├── rate/route.ts     # GET /api/rate: rupee rate for the Trip budget card
 │       └── fact/route.ts     # POST /api/fact: asks Gemini for a fact about India (server only)
 ├── components/
 │   ├── side-menu.tsx         # Left menu, collapsed to icons (☰ to open)
@@ -149,11 +151,14 @@ ai-app-starter/
 │   ├── itinerary.ts          # Zod schemas: TripRequest, Itinerary, DayImage
 │   ├── day-images.ts         # Free photos for day cards from Wikimedia Commons
 │   ├── geocode.ts            # City → coordinates (Open-Meteo geocoding, India only)
-│   ├── weather.ts            # Trip forecast from Open-Meteo (16-day limit)
+│   ├── weather.ts            # Trip forecast from Open-Meteo (16-day limit), typical weather beyond it
+│   ├── currency.ts           # Exchange rates from Frankfurter (daily ECB rates, shown as estimates)
+│   ├── fares.ts              # Typical fares from data/india-fares.json (car, train, flight)
+│   ├── trip-budget.ts        # The Trip budget: hotels + journeys + daily spending, added up in code
 │   ├── travel-times.ts       # Road routes from OSRM, train/flight from data/
 │   ├── model.ts              # GEMINI_MODEL: the one place the model ID lives
 │   └── gemini-errors.ts      # Friendly messages for key and model problems
-├── data/                     # Reference data: travel times and seasons (both drafts)
+├── data/                     # Reference data: travel times, seasons and fares (all drafts)
 ├── docs/
 │   ├── spec-template.md      # One-page spec: copy it for every new feature
 │   ├── specs/                # Your specs live here (README.md explains how)

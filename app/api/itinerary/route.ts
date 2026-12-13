@@ -6,6 +6,7 @@ import {
   hasGeminiKey,
 } from "@/lib/gemini-errors";
 import { findImagesForDays } from "@/lib/day-images";
+import { tripBudget } from "@/lib/trip-budget";
 import { forecastForDays } from "@/lib/weather";
 import { budgetAgent } from "@/lib/agents/budget";
 import { composeItinerary } from "@/lib/agents/composer";
@@ -68,11 +69,13 @@ export async function POST(request: Request) {
 
     // Photos and forecasts are nice extras, fetched side by side: if either
     // lookup fails, the plan still shows.
-    const [images, { weather, weatherStatus }] = await Promise.all([
+    const [images, { weather, weatherStatus }, tripCost] = await Promise.all([
       findImagesForDays(output.days),
       forecastForDays(output.days, trip.fromDate),
+      // The Trip budget card: added up in code; if it fails, the plan still shows.
+      tripBudget(trip, output).catch(() => null),
     ]);
-    return Response.json({ itinerary: output, images, weather, weatherStatus });
+    return Response.json({ itinerary: output, images, weather, weatherStatus, budget: tripCost });
   } catch (error) {
     return Response.json(
       { error: describeGeminiError(error) },

@@ -1,9 +1,12 @@
 import Image from "next/image";
+import { TripBudgetCard } from "@/components/trip-budget-card";
 import {
   type DayImages,
   type DayWeatherMap,
   type Journey,
   type ShownItinerary,
+  type TripBudget,
+  type Condition,
   type WeatherStatus,
   LONG_TRIP_KM,
   suggestedModes,
@@ -39,6 +42,8 @@ export function ItineraryView({
   weatherStatus,
   forecastAsOf,
   oneColumn = false,
+  budget,
+  currency,
 }: {
   itinerary: ShownItinerary;
   images?: DayImages;
@@ -49,6 +54,10 @@ export function ItineraryView({
   forecastAsOf?: string;
   /** One day card per row on wide screens (when the chat panel sits beside it). */
   oneColumn?: boolean;
+  /** The Trip budget card (lib/trip-budget.ts); missing for older saved trips. */
+  budget?: TripBudget | null;
+  /** The chat's "Show costs in" currency, for the budget card. */
+  currency?: string;
 }) {
   return (
     <section aria-labelledby="trip-title" className="mt-10">
@@ -59,7 +68,7 @@ export function ItineraryView({
       <p className="mt-4 text-slate-700">{itinerary.summary}</p>
       {weatherStatus === "tooFar" && (
         <p className="mt-2 text-sm text-slate-600">
-          🌦️ Weather forecasts appear when your trip is within 15 days.
+          🌦️ Forecasts appear when your trip is within 15 days; until then each day shows the typical weather for the month.
         </p>
       )}
       {weatherStatus === "ok" && forecastAsOf && (
@@ -157,7 +166,7 @@ export function ItineraryView({
                 </div>
 
                 <p className="mt-4 text-sm font-medium text-emerald-800">
-                  Est. {day.estCostINR}{" "}
+                  Food, sights and local travel: {day.estCostINR}{" "}
                   <span className="font-normal text-slate-500">(estimate)</span>
                 </p>
               </div>
@@ -169,6 +178,8 @@ export function ItineraryView({
       {itinerary.gettingHome && (
         <JourneyCard label="🏠 Getting home" journey={itinerary.gettingHome} />
       )}
+
+      {budget && <TripBudgetCard budget={budget} currency={currency} />}
 
       {itinerary.tips.length > 0 && (
         <div className="mt-6 rounded-2xl border border-amber-300/60 bg-amber-50/90 p-5">
@@ -195,11 +206,27 @@ function shortDate(iso: string) {
 }
 
 /** One day's forecast line; nothing when there's no forecast to show. */
+const TYPICAL_ICONS: Record<Condition, string> = {
+  hot: "☀️",
+  pleasant: "🌤️",
+  cold: "❄️",
+  monsoon: "🌧️",
+  mixed: "⛅",
+};
+
 function DayForecast({ forecast }: { forecast: DayWeatherMap[string] | undefined }) {
   if (forecast === "notYet") {
     return <p className="mt-1 text-sm text-slate-500">🌦️ Forecast not available yet</p>;
   }
   if (!forecast) return null;
+  if ("typical" in forecast) {
+    // From our season data: always labelled "Typical", never passed off as a forecast.
+    return (
+      <p className="mt-1 text-sm text-slate-600">
+        {TYPICAL_ICONS[forecast.typical]} Typical for {forecast.month}: {forecast.typical}
+      </p>
+    );
+  }
   const temp = forecast.maxTempC == null ? "–" : `${Math.round(forecast.maxTempC)}°C`;
   const rain = forecast.rainChancePercent == null ? "–" : `${forecast.rainChancePercent}%`;
   return (

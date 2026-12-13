@@ -18,6 +18,9 @@ const changelog: ChangelogEntry[] = [
       "Hotels match your budget: their stars fit the spending level and a night never costs more than the whole day",
       "Ask the chat for 2-star or budget-friendly hotels and it suggests cheaper options you can swap in with Yes",
       "If one specialist can't help, you still get a plan, with a tip saying which part couldn't be checked",
+      "Trips more than 15 days away show the typical weather for the month on each day card (e.g. Typical for March: hot)",
+      "Pick a currency in the chat and ask about costs: amounts are converted with the day's reference rate and shown as estimates",
+      "A Trip budget card adds up hotels, journeys (car, train or flight) and daily spending, per person and against your budget; ask the chat how much by train or by flight",
     ],
   },
   {
