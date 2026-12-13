@@ -116,12 +116,15 @@ ai-app-starter/
 │   └── api/
 │       ├── health/route.ts   # GET /api/health: checks your Gemini key (server only)
 │       ├── itinerary/route.ts # POST /api/itinerary: plans a trip with Gemini (server only)
+│       ├── chat/route.ts     # POST /api/chat: streaming follow-up chat about a trip (server only)
 │       └── fact/route.ts     # POST /api/fact: asks Gemini for a fact about India (server only)
 ├── components/
 │   ├── side-menu.tsx         # Left menu, collapsed to icons (☰ to open)
 │   ├── search-bar.tsx        # Search bar at the top of every page
+│   ├── plan-form.tsx         # Starts the Travel form fresh on every visit
 │   ├── trip-form.tsx         # The Travel form (runs in the browser)
-│   ├── itinerary-view.tsx    # Day cards and tips
+│   ├── trip-chat.tsx         # Follow-up chat under the itinerary (useChat)
+│   ├── itinerary-view.tsx    # Getting there, day cards, getting home and tips
 │   ├── last-itinerary.tsx    # Last trip from browser storage, for search
 │   ├── message-card.tsx      # Simple centred message pages
 │   ├── hero-slideshow.tsx    # Homepage slideshow of India's great places
@@ -134,7 +137,7 @@ ai-app-starter/
 ├── lib/
 │   ├── slides.ts             # Slideshow photos and their credits
 │   ├── accounts.ts           # Zod rules for Sign In and Create Account
-│   ├── prompts.ts            # System prompt for the trip planner
+│   ├── prompts.ts            # System prompts for the trip planner and the chat
 │   ├── itinerary.ts          # Zod schemas: TripRequest, Itinerary, DayImage
 │   ├── day-images.ts         # Free photos for day cards from Wikimedia Commons
 │   ├── model.ts              # GEMINI_MODEL: the one place the model ID lives

@@ -117,20 +117,24 @@ export function suggestedModes(distanceKm: number) {
     : { modes: ["Car", "Taxi"], icon: "🚗🚕" };
 }
 
+/** A journey between the home city and the trip (there, or back home). */
+const Journey = z.object({
+  from: z.string(),
+  to: z.string(),
+  distanceKm: z.number().describe("Approximate road distance in km between the two cities"),
+  note: z
+    .string()
+    .describe(
+      "One practical tip for this journey, e.g. the airport, station or highway to use; don't restate the distance rule",
+    ),
+});
+export type Journey = z.infer<typeof Journey>;
+
 export const Itinerary = z.object({
   tripTitle: z.string().describe("Short, friendly title for the trip"),
-  gettingThere: z
-    .object({
-      from: z.string().describe("The starting city (the one given, or the nearest major city if none was)"),
-      to: z.string().describe("The first destination city"),
-      distanceKm: z.number().describe("Approximate road distance in km between the two cities"),
-      note: z
-        .string()
-        .describe(
-          "One practical tip for this journey, e.g. the airport, station or highway to use; don't restate the distance rule",
-        ),
-    })
-    .describe("The journey from the starting city to the destination, before Day 1"),
+  gettingThere: Journey.describe(
+    "The journey before Day 1: from the starting city (the one given, or the nearest major city if none was) to the first destination city",
+  ),
   summary: z.string().describe("Two or three sentences on the trip as a whole"),
   days: z
     .array(
@@ -175,9 +179,35 @@ export const Itinerary = z.object({
       }),
     )
     .describe("One entry per day, in order"),
+  gettingHome: Journey.describe(
+    "The journey back at the end of the last day: from the last day's city to the same starting city as gettingThere.from",
+  ),
   tips: z.array(z.string()).describe("Practical tips, including any assumptions made"),
 });
 export type Itinerary = z.infer<typeof Itinerary>;
+
+/**
+ * An itinerary as shown and saved. Trips saved before "Getting home" was
+ * added have no gettingHome, and still load.
+ */
+export const ShownItinerary = Itinerary.extend({ gettingHome: Journey.optional() });
+export type ShownItinerary = z.infer<typeof ShownItinerary>;
+
+/** Limits for the follow-up chat (POST /api/chat). */
+export const MAX_CHAT_MESSAGES = 20;
+export const MAX_CHAT_CHARS = 500;
+
+/** The answer to "is this place in India?", asked before planning. */
+export const PlaceCheck = z.object({
+  inIndia: z.boolean().describe("True if every place named is in India"),
+  suggestions: z
+    .array(z.string())
+    .describe("If not in India: 3 or 4 similar places in India (city or region names); otherwise empty"),
+});
+export type PlaceCheck = z.infer<typeof PlaceCheck>;
+
+export const NOT_IN_INDIA_MESSAGE =
+  "This app is restricted to places in India. Please try a city from India, or I can give you a few suggestions.";
 
 /** A free photo for a day card, with the credit its licence requires. */
 export const DayImage = z.object({
@@ -196,7 +226,7 @@ export type DayImages = z.infer<typeof DayImages>;
 /** The last planned trip, kept in the browser (localStorage) for the search page. */
 export const SavedTrip = z.object({
   request: TripRequest,
-  itinerary: Itinerary,
+  itinerary: ShownItinerary,
   images: DayImages,
   savedAt: z.string(),
 });

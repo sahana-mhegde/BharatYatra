@@ -11,6 +11,7 @@ As a traveller planning a trip in India, I want to enter where, when and how I'm
 - [ ] When I click Login or Create account, I see a friendly "coming soon" message; when I click Contact us, I see "KSS AI workshop".
 - [ ] When I search with the bar at the top of the page, I see my last planned trip (saved in this browser) if it matches, or a friendly "No itinerary yet" message with my last trip below it.
 - [ ] When I fill in the Travel form (region or cities, from date, to date for a 1–7 day trip, travelers, budget in INR, interests; all empty with examples as placeholders) and submit, I see the trip title, summary, one card per day and a list of tips.
+- [x] When I open the Travel form on a laptop (about 900 px tall) and plan a trip, the itinerary title and the top of the plan show without scrolling; on a phone, the page scrolls to the itinerary when it's ready.
 - [ ] When a field is missing, or days is outside 1–7, I see which field needs fixing; when Gemini fails, I see a friendly message, not a crash.
 
 ## 3. Not now
@@ -41,6 +42,7 @@ As a traveller planning a trip in India, I want to enter where, when and how I'm
 - [x] 6. `POST /api/itinerary` route with structured output
 - [x] 7. Day cards and tips; "Planning your trip…" loading state and friendly error; M1 changelog entry and README folder tour
 
+- [x] 15. Compact Travel form: four columns on wide screens, smaller labels and boxes, one-line Comments with the Plan button beside it, smaller page heading, so the itinerary shows without scrolling on a laptop; on phones, scroll to the itinerary when it's ready
 - [x] 14. "Travelling from" city (optional) and "Travelling to"; a "Getting there" card first in the itinerary: train or flight above 400 km, car or taxi up to 400 km (rule applied in code; distance is the model's estimate)
 - [x] 13. Home page: no "AI Developers Workshop", new tagline; empty search shows a Travel form link; an age box per senior (above 65) and kid (0–16) mentioned in Travelers; budget optional; a 3-star-plus hotel near the airport, railway station or bus stand for each day, with an estimated room rate per night
 - [x] 12. No default values (examples as placeholders); From date and To date calendars replace Month and Days; the last trip is saved in the browser and shown on the search page

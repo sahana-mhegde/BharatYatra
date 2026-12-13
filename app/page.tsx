@@ -10,6 +10,16 @@ type ChangelogEntry = {
 // Newest first. Add an entry here each time you finish a milestone.
 const changelog: ChangelogEntry[] = [
   {
+    milestone: "M2",
+    title: "Follow-up chat, getting home and India-only places",
+    changes: [
+      "Chat under the itinerary: ask follow-up questions (wheelchair access, entry fees) and get answers as they stream in",
+      "Ask for a change and the chat suggests one; your itinerary updates only after you click Yes, with Undo",
+      "A Getting home card ends every itinerary: back to your Travelling from city",
+      "Places outside India get a friendly note, with suggestions of similar places in India",
+    ],
+  },
+  {
     milestone: "M1",
     title: "Trip form and day-by-day itinerary",
     changes: [

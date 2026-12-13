@@ -6,7 +6,14 @@ import {
   hasGeminiKey,
 } from "@/lib/gemini-errors";
 import { findImagesForDays } from "@/lib/day-images";
-import { Itinerary, TripRequest, countTravelers, tripDays } from "@/lib/itinerary";
+import {
+  Itinerary,
+  NOT_IN_INDIA_MESSAGE,
+  PlaceCheck,
+  TripRequest,
+  countTravelers,
+  tripDays,
+} from "@/lib/itinerary";
 import { GEMINI_MODEL } from "@/lib/model";
 import { TRIP_PLANNER_SYSTEM_PROMPT } from "@/lib/prompts";
 
@@ -16,7 +23,8 @@ import { TRIP_PLANNER_SYSTEM_PROMPT } from "@/lib/prompts";
  * Body: a TripRequest (see lib/itinerary.ts).
  * Reply: { itinerary, images } where itinerary is shaped like Itinerary
  * and images maps each day number to a different free photo (or null), or { error } with
- * a friendly message.
+ * a friendly message. If "Travelling to" is outside India: 422 with
+ * { error: "notInIndia", message, suggestions } and no itinerary.
  */
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
@@ -35,6 +43,14 @@ export async function POST(request: Request) {
   }
 
   try {
+    const place = await checkPlace(trip.region);
+    if (place && !place.inIndia) {
+      return Response.json(
+        { error: "notInIndia", message: NOT_IN_INDIA_MESSAGE, suggestions: place.suggestions.slice(0, 4) },
+        { status: 422 },
+      );
+    }
+
     const { output } = await generateText({
       model: google(GEMINI_MODEL),
       output: Output.object({ schema: Itinerary }),
@@ -46,6 +62,7 @@ export async function POST(request: Request) {
           : "- Travelling from: not given; assume the nearest major city and say so in tips",
         `- Travelling to (region or cities): ${trip.region}`,
         `- Dates: ${trip.fromDate} to ${trip.toDate} (use these for the season)`,
+        `- Getting home: end the last day with the journey back to ${trip.fromCity || "the starting city"}`,
         `- Days: ${days} (return exactly ${days} days)`,
         `- Travelers: ${trip.travelers}`,
         trip.seniorAges.length > 0
@@ -75,5 +92,27 @@ export async function POST(request: Request) {
       { error: describeGeminiError(error) },
       { status: 502 },
     );
+  }
+}
+
+/**
+ * One small call before planning: is "Travelling to" in India? Returns null
+ * if the check itself fails, so planning goes ahead as before.
+ */
+async function checkPlace(region: string): Promise<PlaceCheck | null> {
+  try {
+    const { output } = await generateText({
+      model: google(GEMINI_MODEL),
+      output: Output.object({ schema: PlaceCheck }),
+      prompt: [
+        "A traveller wants to plan a trip to the place below.",
+        "Is it in India (a city, town, region, state or landmark in India)?",
+        "If not, suggest 3 or 4 places in India that offer a similar experience.",
+        `Place: ${JSON.stringify(region)}`,
+      ].join("\n"),
+    });
+    return output;
+  } catch {
+    return null;
   }
 }

@@ -48,3 +48,5 @@ Every feature starts from a one-page spec in `docs/specs/` (copied from `docs/sp
 - `npm run lint`: ESLint
 - `GET /api/health`: checks the Gemini key with one tiny call
 - `POST /api/fact`: asks Gemini for a short fact about India (used by the home page's "Facts about India" button)
+- `POST /api/itinerary`: plans a trip from the Travel form (places outside India get suggestions instead)
+- `POST /api/chat`: streams follow-up answers about a planned trip; itinerary changes need the traveller's Yes

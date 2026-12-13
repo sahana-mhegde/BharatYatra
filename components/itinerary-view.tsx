@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { type DayImages, type Itinerary, LONG_TRIP_KM, suggestedModes } from "@/lib/itinerary";
+import { type DayImages, type Journey, type ShownItinerary, LONG_TRIP_KM, suggestedModes } from "@/lib/itinerary";
 
 const TRAVEL_ICONS: Record<string, string> = {
   car: "🚗",
@@ -23,23 +23,26 @@ function travelIcon(mode: string) {
   return key ? TRAVEL_ICONS[key] : "🧭";
 }
 
-/** The generated trip: title, summary, one card per day, then tips. */
+/** The generated trip: title, getting there, summary, one card per day, getting home, then tips. */
 export function ItineraryView({
   itinerary,
   images = {},
+  oneColumn = false,
 }: {
-  itinerary: Itinerary;
+  itinerary: ShownItinerary;
   images?: DayImages;
+  /** One day card per row on wide screens (when the chat panel sits beside it). */
+  oneColumn?: boolean;
 }) {
   return (
     <section aria-labelledby="trip-title" className="mt-10">
       <h2 id="trip-title" className="text-2xl font-bold text-slate-900">
         {itinerary.tripTitle}
       </h2>
-      <GettingThere journey={itinerary.gettingThere} />
+      <JourneyCard label="Getting there" journey={itinerary.gettingThere} />
       <p className="mt-4 text-slate-700">{itinerary.summary}</p>
 
-      <ol className="mt-6 grid gap-4 sm:grid-cols-2">
+      <ol className={`mt-6 grid gap-4 sm:grid-cols-2 ${oneColumn ? "lg:grid-cols-1" : ""}`}>
         {itinerary.days.map((day) => {
           const photo = images[String(day.day)];
           return (
@@ -129,6 +132,10 @@ export function ItineraryView({
         })}
       </ol>
 
+      {itinerary.gettingHome && (
+        <JourneyCard label="🏠 Getting home" journey={itinerary.gettingHome} />
+      )}
+
       {itinerary.tips.length > 0 && (
         <div className="mt-6 rounded-2xl border border-amber-300/60 bg-amber-50/90 p-5">
           <h3 className="font-semibold text-slate-900">💡 Tips</h3>
@@ -144,17 +151,17 @@ export function ItineraryView({
 }
 
 /**
- * First thing in the itinerary: how to get from the starting city to the
- * destination. The mode follows our 400 km rule (lib/itinerary.ts); the
- * distance and note are the model's estimates.
+ * The journey to the destination (first card) or back home (after the last
+ * day). The mode follows our 400 km rule (lib/itinerary.ts); the distance and
+ * note are the model's estimates.
  */
-function GettingThere({ journey }: { journey: Itinerary["gettingThere"] }) {
+function JourneyCard({ label, journey }: { label: string; journey: Journey }) {
   const { modes, icon } = suggestedModes(journey.distanceKm);
   const km = Math.round(journey.distanceKm).toLocaleString("en-IN");
   return (
     <div className="mt-4 rounded-2xl border border-sky-200 bg-sky-50/90 p-5">
       <p className="text-xs font-semibold uppercase tracking-widest text-sky-800">
-        Getting there
+        {label}
       </p>
       <p className="mt-1 text-lg font-semibold text-slate-900">
         {journey.from} → {journey.to}
