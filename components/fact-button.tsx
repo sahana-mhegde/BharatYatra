@@ -15,11 +15,17 @@ type FactState =
  */
 export function FactButton() {
   const [state, setState] = useState<FactState>({ status: "idle" });
+  // Facts already shown, sent to the server so it picks a new one.
+  const [seen, setSeen] = useState<string[]>([]);
 
   async function getFact() {
     setState({ status: "loading" });
     try {
-      const res = await fetch("/api/fact", { method: "POST" });
+      const res = await fetch("/api/fact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ seen: seen.slice(-10) }),
+      });
       const data = await res.json();
       if (!res.ok || typeof data.fact !== "string") {
         setState({
@@ -29,6 +35,7 @@ export function FactButton() {
         return;
       }
       setState({ status: "done", fact: data.fact, model: data.model });
+      setSeen([...seen, data.fact]);
     } catch {
       setState({
         status: "error",
